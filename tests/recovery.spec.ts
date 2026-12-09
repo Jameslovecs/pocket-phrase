@@ -27,11 +27,11 @@ test("offline cache repairs missing assets and preserves user data", async ({
     }),
   ).toBe(true);
 });
-test("download cancellation, incomplete cache cleanup, and normal phrase flow", async ({
+test("failed downloads, incomplete cache cleanup, and normal phrase flow", async ({
   page,
 }) => {
   await page.route("https://huggingface.co/**", (route) =>
-    route.abort("internetdisconnected"),
+    route.fulfill({ status: 503, body: "Temporarily unavailable" }),
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Offline kit", exact: true }).click();
@@ -75,13 +75,11 @@ test("valid backup restore preserves trip and saved cards", async ({
     },
   };
   page.once("dialog", (d) => d.accept());
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "backup.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(backup)),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
   await expect(page.getByRole("status")).toContainText("restored");
   await expect(page.getByLabel("Source language")).toHaveValue("zh");
   await page.reload();
@@ -97,4 +95,36 @@ test("valid backup restore preserves trip and saved cards", async ({
   await expect(page.getByLabel("Ship or hotel", { exact: true })).toHaveValue(
     "Ocean Star",
   );
+});
+
+test("an in-flight language download can be paused", async ({ page }) => {
+  let releaseRequest: () => void = () => {};
+  let markRequested: () => void = () => {};
+  const requested = new Promise<void>((resolve) => {
+    markRequested = resolve;
+  });
+  const release = new Promise<void>((resolve) => {
+    releaseRequest = resolve;
+  });
+  await page.route("https://huggingface.co/**", async (route) => {
+    markRequested();
+    await release;
+    await route.abort().catch(() => {});
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Offline kit", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Download English to Spanish", exact: true })
+    .click();
+  await requested;
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("Download paused");
+  releaseRequest();
+  await expect(
+    page.getByRole("button", {
+      name: "Download English to Spanish",
+      exact: true,
+    }),
+  ).toBeEnabled();
+  await expect(page.locator(".download-progress")).toHaveCount(0);
 });
