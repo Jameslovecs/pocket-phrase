@@ -6,10 +6,12 @@ Verified on 2026-12-09. These results describe this build and test environment, 
 
 The recording finish button now runs speech recognition, translation, and target-language output without another Translate or Play tap. Voice output is enabled by default and may be disabled; transcripts and translated text remain in recent history.
 
-- **16 unit tests** cover domain/audio behavior plus strict local-language voice selection, stored preferences, speech lifecycle, stale callbacks, cancellation while waiting for voices, missing voices, blocked autoplay, a silent gesture primer, and output-start timeouts.
-- **63 browser checks** cover the existing product plus the single-finish conversation flow, retained text, replay, output off, saved voice/speed preferences, remote-voice exclusion, cancellation during recognition, and missing/blocked output recovery. These UI tests intentionally substitute recognition and speaker events; real-model checks are separate.
+- **17 unit tests** cover domain/audio behavior plus strict local-language voice selection, stored preferences, speech lifecycle, stale callbacks, cancellation while waiting for voices, missing voices, blocked autoplay, a silent gesture primer, output-start timeouts, and unexpected browser cancellation.
+- **66 browser checks** cover the existing product plus the single-finish conversation flow, retained text, replay, output off, saved voice/speed preferences, remote-voice exclusion, cancellation during recognition, missing/blocked output recovery, and newly installed voices appearing without reload. These UI tests intentionally substitute recognition and speaker events; real-model checks are separate.
 - The updated real-voice test exercises all six language directions and all three target-language voices after a fresh offline reload. It uses actual Whisper and OPUS-MT inference, calls the browser's native installed-voice synthesis, and checks real start/end events. Only microphone hardware is replaced with known WAV speech through the real AudioWorklet capture pipeline. See `voice-verification*.json` for exact results, browser, URL, timing, and output voice.
 - The native iPhone source compiles for both device and simulator with the same automatic flow and installed voice selection; the updated initial simulator screen was inspected. Native phrase-data checks cover all 114 phrases and saved-card serialization.
+
+Hosted WebKit testing exposed a shared speech-client problem when another document initializes speech synthesis. Each WebKit turn now uses a fresh, same-origin blank document for local speech; no resource or model is loaded by this frame. The speech client and observer behavior is visible in the [WebKit implementation](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/speech/SpeechSynthesis.cpp). Browser tests observe the actual utterances across those same-origin documents.
 
 An empty, zero-volume utterance is invoked synchronously by the final recording tap, after microphone tracks stop, to authorize later asynchronous speech in Safari. This follows [WebKit's gesture handling](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/speech/SpeechSynthesis.cpp). If output is denied or fails to start, text stays available and a visible message offers replay. **No physical iPhone has validated delayed autoplay, speaker audibility, microphone acoustics, Bluetooth routing, or native speech/translation downloads.** Desktop WebKit event checks do not establish those hardware behaviors.
 
@@ -48,7 +50,7 @@ Permission and cancellation tests use synthetic microphone streams, and test-onl
 - **Native iPhone simulator build passed**, plus Swift checks for all 114 bundled phrases × three languages and saved-card serialization in all six directions. An iPhone simulator screenshot is included in this directory.
 - `npm audit` reported **0 vulnerabilities** in the installed dependency tree at verification time.
 
-## Public deployment
+## Original 1.0.0 public deployment
 
 The same **24 browser checks passed against the live HTTPS URL**, including fresh offline reloads and recovery flows. All six real-model translation directions also passed with networking disabled after fresh reloads in Chrome and WebKit against the public deployment. The JSON reports include the URL and tested application commit `ac963b288f4cab0b03eb787c1a84be9a7fa2c6ca`.
 

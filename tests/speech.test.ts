@@ -58,4 +58,10 @@ describe("local speech output", () => {
     await player.play("Hola", "es", "turn"); await vi.advanceTimersByTimeAsync(8000);
     expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ phase: "error", message: expect.stringContaining("did not start") }));
   });
+  it("never reports an unexpected browser cancellation as successful playback", async () => {
+    const update = vi.fn(); const player = new LocalSpeechPlayer(update);
+    await player.play("Hola", "es", "turn");
+    synthesis.speak.mock.calls.at(-1)![0].onerror({ error: "canceled" });
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ phase: "error", message: expect.stringContaining("interrupted") }));
+  });
 });

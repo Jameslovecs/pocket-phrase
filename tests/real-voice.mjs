@@ -31,15 +31,19 @@ const context = await (safari ? webkit : chromium).launchPersistentContext(
   { ...(safari ? {} : { channel: "chrome" }), headless: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 );
 await context.addInitScript(() => {
-  window.__spokenOutput = [];
-  window.__retainedUtterances = [];
+  // Same-origin speech frames have their own native constructors in WebKit.
+  // Observe every real engine and retain its wrappers in the top document.
+  let outputRoot;
+  try { outputRoot = window.top; void outputRoot.location.href; } catch { return; }
+  outputRoot.__spokenOutput ||= [];
+  outputRoot.__retainedUtterances ||= [];
   const speechPrototype = Object.getPrototypeOf(speechSynthesis);
   const nativeSpeak = speechPrototype.speak;
   speechPrototype.speak = function (utterance) {
-    window.__retainedUtterances.push(utterance);
+    outputRoot.__retainedUtterances.push(utterance);
     if (utterance.text) {
       const record = { text: utterance.text, language: utterance.lang, local: utterance.voice?.localService, voice: utterance.voice?.name, started: false, ended: false, error: null };
-      window.__spokenOutput.push(record);
+      outputRoot.__spokenOutput.push(record);
       utterance.addEventListener("start", () => { record.started = true; });
       utterance.addEventListener("end", () => { record.ended = true; });
       utterance.addEventListener("error", event => { record.error = event.error; });

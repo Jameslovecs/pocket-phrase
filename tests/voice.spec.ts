@@ -122,7 +122,7 @@ async function outputDevice(page: Page, missing = false, blocked = false) {
       { name: "Remote Spanish", voiceURI: "remote-es", lang: "es-ES", localService: false },
     ];
     const speech = Object.assign(new EventTarget(), {
-      getVoices: () => missing ? voices.filter(v => v.lang === "en-US" || !v.localService) : voices,
+      getVoices: () => w.__voiceListOverride ?? (missing ? voices.filter(v => v.lang === "en-US" || !v.localService) : voices),
       cancel: () => {},
       speak: (u: any) => {
         if (!u.text) return;
@@ -210,4 +210,16 @@ test("blocked autoplay offers an immediate replay with the retained translation"
   await page.evaluate(() => { (window as any).__speechBlocked = false; });
   await page.getByRole("button", { name: "Play translation", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__spoken.length)).toBe(1);
+});
+test("newly installed voices become available without reloading the conversation", async ({ page }) => {
+  await outputDevice(page, true); await page.goto("/");
+  await page.locator(".voice-options summary").click();
+  await expect(page.getByRole("button", { name: "Test voice", exact: true })).toBeDisabled();
+  await page.evaluate(() => {
+    (window as any).__voiceListOverride = [{ name: "Installed Spanish", voiceURI: "new-es", lang: "es-ES", localService: true }];
+    speechSynthesis.dispatchEvent(new Event("voiceschanged"));
+  });
+  await expect(page.getByRole("button", { name: "Test voice", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "Test voice", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__spoken.at(-1)?.lang)).toBe("es-ES");
 });

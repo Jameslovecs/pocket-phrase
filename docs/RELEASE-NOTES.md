@@ -4,6 +4,7 @@
 - Added a default-on **Voice output** toggle, installed-voice selection per language, slower playback, a voice test, and a prominent **Play translation** replay control. Turning output off produces text without automatic audio.
 - Kept editable transcripts and translations in recent conversation history; a new recording starts a fresh turn instead of appending older words. Saved cards and manual text translation remain available.
 - Released the microphone before starting output and added cancellation guards, playback status, and recovery for missing voices or blocked autoplay. Remote speech voices are never selected.
+- Isolated WebKit speech playback from other embedded documents and kept interruption/error states distinct from completed audio.
 - Updated the native iPhone source with the same finish-to-translation flow, automatic device speech, voice preferences, replay, and cancellation handling.
 
 Physical iPhone audio routing, microphone quality, and Safari's delayed autoplay still need hardware validation. The public web app is available now; there is no signed App Store/TestFlight binary. Recognition and translation can make mistakes; the retained text can be corrected and translated again.

@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-09T21:11:26.467Z",
-  "url": "http://127.0.0.1:4177",
+  "date": "2026-12-09T21:16:46.481Z",
+  "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
   "browser": "Chrome",
   "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Native browser speech synthesis start/end events verified, speaker audibility not measured.",
   "interaction": "Speak → Translate & play; no separate Translate or Play tap",
@@ -11,7 +11,7 @@
       "target": "zh",
       "spoken": "Could you bring me a bottle of water please?",
       "transcript": "Could you bring me a bottle of water please?",
-      "secondsAfterRecording": 4.92,
+      "secondsAfterRecording": 5.448,
       "offline": true,
       "translation": "能给我拿瓶水吗?",
       "voiceOutput": {
@@ -23,14 +23,14 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 8.505
+      "secondsUntilAudioComplete": 8.844
     },
     {
       "lang": "en",
       "target": "es",
       "spoken": "Could you bring me a bottle of water please?",
       "transcript": "Could you bring me a bottle of water please?",
-      "secondsAfterRecording": 4.881,
+      "secondsAfterRecording": 5.419,
       "offline": true,
       "translation": "¿Me traes una botella de agua, por favor?",
       "voiceOutput": {
@@ -42,18 +42,18 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 8.802
+      "secondsUntilAudioComplete": 9.644
     },
     {
       "lang": "zh",
       "target": "en",
       "spoken": "请问，去机场的巴士在哪里？",
-      "transcript": "請問,去機場的巴士在哪裡?",
-      "secondsAfterRecording": 5.378,
+      "transcript": "請問,據機場的巴士在哪裡?",
+      "secondsAfterRecording": 4.866,
       "offline": true,
-      "translation": "Where's the bus to the airport?",
+      "translation": "Excuse me, where's the bus from the airport?",
       "voiceOutput": {
-        "text": "Where's the bus to the airport?",
+        "text": "Excuse me, where's the bus from the airport?",
         "language": "en-US",
         "local": true,
         "voice": "Samantha",
@@ -61,14 +61,14 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 8.865
+      "secondsUntilAudioComplete": 10.169
     },
     {
       "lang": "zh",
       "target": "es",
       "spoken": "请问，去机场的巴士在哪里？",
       "transcript": "請問,據機場的巴士在哪裡?",
-      "secondsAfterRecording": 4.88,
+      "secondsAfterRecording": 5.391,
       "offline": true,
       "translation": "Disculpe, ¿dónde está el autobús del aeropuerto?",
       "voiceOutput": {
@@ -80,14 +80,14 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 10.579
+      "secondsUntilAudioComplete": 11.039
     },
     {
       "lang": "es",
       "target": "en",
       "spoken": "Quiero una botella de agua por favor.",
       "transcript": "Quiero una botella de agua por favor",
-      "secondsAfterRecording": 4.868,
+      "secondsAfterRecording": 4.86,
       "offline": true,
       "translation": "I want a bottle of water please.",
       "voiceOutput": {
@@ -99,14 +99,14 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 8.253
+      "secondsUntilAudioComplete": 8.437
     },
     {
       "lang": "es",
       "target": "zh",
       "spoken": "Quiero una botella de agua por favor.",
       "transcript": "Quiero una botella de agua por favor",
-      "secondsAfterRecording": 4.87,
+      "secondsAfterRecording": 5.499,
       "offline": true,
       "translation": "我要一瓶水,谢谢",
       "voiceOutput": {
@@ -118,7 +118,7 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 9.989
+      "secondsUntilAudioComplete": 10.598
     }
   ]
 }

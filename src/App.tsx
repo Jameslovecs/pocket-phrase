@@ -72,7 +72,7 @@ import {
 import { translate, stopTranslation } from "./translator";
 import { VoiceInput } from "./VoiceInput";
 import { stopTranscription } from "./voice";
-import { LocalSpeechPlayer, idlePlayback, getSpeechVoices, localVoices, chooseVoice, loadOutputPreferences, OUTPUT_PREFERENCES_KEY, type PlaybackState } from "./speech";
+import { LocalSpeechPlayer, idlePlayback, getSpeechVoices, localVoices, chooseVoice, loadOutputPreferences, OUTPUT_PREFERENCES_KEY, VOICES_CHANGED, type PlaybackState } from "./speech";
 
 type Tab = "translate" | "phrases" | "saved" | "trip";
 type Modal = "packs" | "install" | "about" | null;
@@ -204,7 +204,6 @@ function App() {
     }
   }, [data]);
   useEffect(() => {
-    window.speechSynthesis?.getVoices();
     const update = () => {
       setOnline(navigator.onLine);
     };
@@ -292,9 +291,9 @@ function App() {
   useEffect(() => {
     const refresh = () => setVoices(getSpeechVoices());
     refresh();
-    window.speechSynthesis?.addEventListener("voiceschanged", refresh);
+    window.addEventListener(VOICES_CHANGED, refresh);
     const retry = setTimeout(refresh, 1200);
-    return () => { clearTimeout(retry); window.speechSynthesis?.removeEventListener("voiceschanged", refresh); };
+    return () => { clearTimeout(retry); window.removeEventListener(VOICES_CHANGED, refresh); };
   }, []);
   useEffect(() => {
     try { localStorage.setItem(OUTPUT_PREFERENCES_KEY, JSON.stringify(outputPrefs)); } catch { /* Device preferences are optional. */ }
@@ -906,7 +905,7 @@ function App() {
                         player.current?.prime(to, outputPrefs.voices[to]);
                         void player.current?.play({ en: "Hello. Your English voice is ready.", es: "Hola. Esta es la voz en español.", zh: "你好，这是中文语音。" }[to], to, "voice-test", outputPrefs.voices[to], slow);
                       }}>Test voice</button>
-                      <button className="text-button" disabled={inputBusy} onClick={() => setVoices(getSpeechVoices())}>Refresh voices</button>
+                      <button className="text-button" disabled={inputBusy} onClick={() => { player.current?.stop(); setVoices(getSpeechVoices(true)); }}>Refresh voices</button>
                     </div>
                     {!selectedVoice && <p className="voice-availability">No offline {name(to)} voice found yet. Set up a local voice, then refresh. Text translation still works.</p>}
                     <p className="fineprint">Only voices installed on your device appear here. In iPhone Settings, search for Voices and download your language in the speech accessibility settings. Return here and refresh voices. Test once in airplane mode before traveling.</p>
