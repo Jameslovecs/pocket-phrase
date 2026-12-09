@@ -137,6 +137,7 @@ try {
     JSON.stringify(
       {
         date: new Date().toISOString(),
+        url: base,
         browser: safari
           ? "WebKit desktop / WebAssembly CPU"
           : "Chrome desktop / WebAssembly CPU",

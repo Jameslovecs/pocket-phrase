@@ -10,6 +10,14 @@ Verified on 2026-12-09. These results describe this build and test environment, 
 - **Native iPhone simulator build passed**, plus Swift checks for all 114 bundled phrases × three languages and saved-card serialization in all six directions. An iPhone simulator screenshot is included in this directory.
 - `npm audit` reported **0 vulnerabilities** in the installed dependency tree at verification time.
 
+## Public deployment
+
+The same **24 browser checks passed against the live HTTPS URL**, including fresh offline reloads and recovery flows. All six real-model translation directions also passed with networking disabled after fresh reloads in Chrome and WebKit against the public deployment. The JSON reports include the URL and tested application commit `ac963b288f4cab0b03eb787c1a84be9a7fa2c6ca`.
+
+The initial hosted test exposed an `index.html` redirect that browsers rejected as a cached navigation response. The service worker now stores normalized non-redirect responses. Local preview deliberately reproduces that redirect, and the offline flow passed on all three browser configurations with it enabled.
+
+Native compilation and phrase-data tests also passed on GitHub's clean macOS runner. Linux CI explicitly skips unused ONNX Node/CUDA downloads, because inference runs in the browser.
+
 ## Translation quality
 
 The model test checks recognizable meaning for a small set of everyday requests. It is not a comprehensive translation benchmark or a human-reviewed certification. Reported outputs are kept verbatim, including awkward wording. In the Spanish → Chinese example, the output contains an unnecessary trailing word. The app should be used for simple conversations, with confirmation of important details.
