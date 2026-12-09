@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-09T19:19:42.172Z",
+  "browser": "WebKit desktop / WebAssembly CPU",
+  "network": "disabled before fresh reload and all inference",
+  "cases": [
+    {
+      "from": "en",
+      "to": "es",
+      "text": "Could you bring me a cup of coffee without sugar?",
+      "translation": "¿Me traes una taza de café sin azúcar?",
+      "seconds": 4.554,
+      "offline": true
+    },
+    {
+      "from": "es",
+      "to": "en",
+      "text": "Necesito dos billetes para el autobús de mañana.",
+      "translation": "I need two tickets for tomorrow's bus.",
+      "seconds": 4.608,
+      "offline": true
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "text": "I would like to buy a bottle of water.",
+      "translation": "我想买一瓶水",
+      "seconds": 3.43,
+      "offline": true
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "text": "我想买一张去机场的车票。",
+      "translation": "I want to buy a ticket to the airport.",
+      "seconds": 4.037,
+      "offline": true
+    },
+    {
+      "from": "zh",
+      "to": "es",
+      "text": "我想喝一杯咖啡。",
+      "translation": "Quiero una taza de café.",
+      "seconds": 2.905,
+      "offline": true
+    },
+    {
+      "from": "es",
+      "to": "zh",
+      "text": "Quiero beber un vaso de agua.",
+      "translation": "我想喝杯水 来",
+      "seconds": 12.403,
+      "offline": true
+    }
+  ]
+}

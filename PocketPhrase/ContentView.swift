@@ -1,0 +1,274 @@
+import SwiftUI
+import Translation
+import AVFoundation
+
+private let ink = Color(red: 0.08, green: 0.22, blue: 0.23)
+private let teal = Color(red: 0.08, green: 0.43, blue: 0.39)
+private let paper = Color(red: 0.96, green: 0.95, blue: 0.91)
+
+struct ContentView: View {
+    @State private var source: TripLanguage = .chinese
+    @State private var target: TripLanguage = .english
+    @State private var input = ""
+    @State private var result: SavedTranslation?
+    @State private var configuration: TranslationSession.Configuration?
+    @State private var busy = false
+    @State private var preparing = false
+    @State private var error: String?
+    @State private var availability: LanguageAvailability.Status?
+    @State private var tab = 0
+    @State private var category = "All"
+    @State private var search = ""
+    @State private var confirmClear = false
+    @State private var display: SavedTranslation?
+    @State private var speech = AVSpeechSynthesizer()
+    @AppStorage("saved-translations") private var savedData = Data()
+    @Environment(\.scenePhase) private var scenePhase
+    @FocusState private var editing: Bool
+
+    private var saved: [SavedTranslation] { (try? JSONDecoder().decode([SavedTranslation].self, from: savedData)) ?? [] }
+    private var pairID: String { source.rawValue + target.rawValue }
+    private var filtered: [Phrase] {
+        Phrase.all.filter { (category == "All" || $0.category == category) && (search.isEmpty || [$0.zh, $0.en, $0.es].contains { $0.localizedCaseInsensitiveContains(search) }) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    header
+                    HStack(spacing: 8) {
+                        tabButton("Translate", icon: "bubble.left.and.bubble.right", value: 0)
+                        tabButton("Phrasebook", icon: "suitcase.rolling", value: 1)
+                        tabButton("Saved", icon: "bookmark", value: 2)
+                    }
+                    languages
+                    if tab == 0 { translationCard; preparation }
+                    else if tab == 1 { phrasebook }
+                    else { favorites }
+                    Text("POCKET PHRASE  /  WORDS THAT TRAVEL WITH YOU")
+                        .font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.4)
+                        .foregroundStyle(teal.opacity(0.7)).frame(maxWidth: .infinity).padding(.vertical, 16)
+                }.padding(22)
+            }
+            .background(paper.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .tint(teal)
+            .translationTask(configuration) { session in await perform(session) }
+            .onChange(of: input) { _, _ in if !busy { result = nil } }
+            .confirmationDialog("Remove all saved cards?", isPresented: $confirmClear, titleVisibility: .visible) {
+                Button("Remove all", role: .destructive) { savedData = Data() }
+                Button("Cancel", role: .cancel) { }
+            }
+            .task(id: pairID) { await refreshAvailability() }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await refreshAvailability() } } }
+            .fullScreenCover(item: $display) { item in displayView(item) }
+            .alert("Unable to complete", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) { error = nil }
+            } message: { Text(error ?? "") }
+        }
+        .preferredColorScheme(.light)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Pocket Phrase", systemImage: "paperplane.fill").font(.headline)
+                Spacer()
+                Text("Travel companion").font(.caption).foregroundStyle(teal)
+            }
+            Text("Words that travel\nwith you.")
+                .font(.system(size: 36, weight: .bold, design: .rounded)).lineSpacing(3)
+            Text("From your first hello to your next port of call.")
+                .font(.subheadline).foregroundStyle(.secondary)
+        }.foregroundStyle(ink).padding(.top, 12)
+    }
+
+    private func tabButton(_ title: String, icon: String, value: Int) -> some View {
+        Button { editing = false; tab = value } label: {
+            VStack(spacing: 8) { Image(systemName: icon).font(.title3); Text(title).font(.system(size: 12, weight: .semibold)) }
+                .frame(maxWidth: .infinity).padding(.vertical, 14)
+                .foregroundStyle(tab == value ? Color.white : ink)
+                .background(tab == value ? teal : Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 18))
+        }.buttonStyle(.plain)
+    }
+
+    private var languages: some View {
+        HStack {
+            languageMenu(source, isSource: true)
+            Spacer()
+            Button {
+                let old = source; source = target; target = old
+                input = ""; result = nil; availability = nil
+            } label: { Image(systemName: "arrow.left.arrow.right").padding(12).background(paper, in: Circle()) }
+                .accessibilityLabel("Swap languages").disabled(busy)
+            Spacer()
+            languageMenu(target, isSource: false)
+        }.padding(14).background(.white, in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private func languageMenu(_ language: TripLanguage, isSource: Bool) -> some View {
+        Menu {
+            ForEach(TripLanguage.allCases) { option in
+                Button(option.title) {
+                    if isSource { if option == target { target = source }; source = option }
+                    else { if option == source { source = target }; target = option }
+                    result = nil; availability = nil
+                }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(isSource ? "I SPEAK" : "TRANSLATE TO").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                HStack(spacing: 5) { Text(language.title).font(.subheadline.bold()); Image(systemName: "chevron.down").font(.caption2) }
+            }.foregroundStyle(ink)
+        }.disabled(busy)
+    }
+
+    private var translationCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack { Label("What would you like to say?", systemImage: "text.bubble").font(.subheadline.bold()); Spacer(); if !input.isEmpty { Button("Clear") { input = ""; result = nil }.font(.caption).disabled(busy) } }
+            ZStack(alignment: .topLeading) {
+                if input.isEmpty { Text("Type a short sentence…") .foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5) }
+                TextEditor(text: $input).frame(minHeight: 100).scrollContentBackground(.hidden).focused($editing).disabled(busy)
+            }
+            Button { start(prepare: false) } label: {
+                HStack { if busy && !preparing { ProgressView().tint(.white) }; Text(busy && !preparing ? "Translating…" : "Translate"); Spacer(); Image(systemName: "arrow.up.right") }
+                    .font(.headline).padding(18).foregroundStyle(.white).background(teal, in: RoundedRectangle(cornerRadius: 16))
+            }.disabled(busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .opacity(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
+            if let result {
+                Divider().padding(.vertical, 4)
+                Text(result.target.title).font(.caption.bold()).foregroundStyle(teal)
+                Text(result.translated).font(.system(size: 25, weight: .medium)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                actions(result)
+            }
+        }.padding(20).background(.white, in: RoundedRectangle(cornerRadius: 24)).foregroundStyle(ink)
+    }
+
+    private var preparation: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(availability == .installed ? "Language pair ready" : "Pack your words before you go", systemImage: availability == .installed ? "checkmark.seal.fill" : "arrow.down.circle")
+                .font(.headline).foregroundStyle(teal)
+            Text(availability == .installed ? "Language packs are installed for on-device translation. Try a new sentence in airplane mode before your trip." : "Connect to the internet and download this language pair. Prepare each pair you plan to use before you leave.")
+                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if availability != .installed {
+                Button { start(prepare: true) } label: {
+                    HStack { if busy && preparing { ProgressView() }; Text(busy && preparing ? "Preparing language packs…" : "Download language pair"); Image(systemName: "arrow.down") }.font(.subheadline.bold())
+                }.disabled(busy || availability == .unsupported)
+            }
+            if availability == .unsupported { Text("This device does not support this language pair. The phrasebook is still available.").font(.caption).foregroundStyle(.red) }
+            Button { tab = 1 } label: { Label("No download? 114 travel phrases are always ready", systemImage: "suitcase").font(.footnote) }
+        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(teal.opacity(0.07), in: RoundedRectangle(cornerRadius: 22))
+    }
+
+    private var phrasebook: some View {
+        LazyVStack(alignment: .leading, spacing: 16) {
+            Text("Useful words. Always ready.") .font(.headline).foregroundStyle(ink)
+            TextField("Search in English, Chinese, or Spanish", text: $search).padding(14).background(.white, in: RoundedRectangle(cornerRadius: 14))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack { ForEach(Phrase.categories, id: \.self) { item in
+                    Button(item) { category = item }.font(.subheadline.bold()).padding(.horizontal, 16).padding(.vertical, 10)
+                        .background(category == item ? teal : .white, in: Capsule()).foregroundStyle(category == item ? .white : ink)
+                } }
+            }
+            ForEach(filtered) { phrase in
+                let item = SavedTranslation(source: source, target: target, original: phrase.text(source), translated: phrase.text(target))
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(phrase.category.uppercased()).font(.caption2.bold()).foregroundStyle(teal)
+                    Text(item.original).font(.subheadline).foregroundStyle(.secondary)
+                    Text(item.translated).font(.title3.weight(.medium)).foregroundStyle(ink)
+                    actions(item)
+                }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(.white, in: RoundedRectangle(cornerRadius: 22))
+            }
+            if filtered.isEmpty { Text("No phrases found. Try water, ship, or help.").foregroundStyle(.secondary) }
+        }
+    }
+
+    private var favorites: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("Saved on your iPhone").font(.headline)
+                Spacer()
+                if !saved.isEmpty { Button("Clear", role: .destructive) { confirmClear = true }.font(.caption) }
+            }
+            if saved.isEmpty { ContentUnavailableView("Your words, ready when you are", systemImage: "bookmark", description: Text("Save a useful translation or phrase to show it again, even offline.")) }
+            ForEach(saved) { item in
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("\(item.source.title) → \(item.target.title)").font(.caption).foregroundStyle(teal)
+                    Text(item.original).font(.subheadline).foregroundStyle(.secondary)
+                    Text(item.translated).font(.title3)
+                    actions(item)
+                }.padding(20).frame(maxWidth: .infinity, alignment: .leading).background(.white, in: RoundedRectangle(cornerRadius: 22))
+            }
+        }.foregroundStyle(ink)
+    }
+
+    private func actions(_ item: SavedTranslation) -> some View {
+        HStack(spacing: 18) {
+            Button { speak(item) } label: { Label("Listen", systemImage: "speaker.wave.2") }
+            Button { editing = false; display = item } label: { Label("Show card", systemImage: "arrow.up.left.and.arrow.down.right") }
+            Button { toggleSaved(item) } label: { Image(systemName: isSaved(item) ? "bookmark.fill" : "bookmark"); Text(isSaved(item) ? "Saved" : "Save") }
+        }.font(.caption.bold()).padding(.top, 6).buttonStyle(.borderless)
+    }
+
+    private func displayView(_ item: SavedTranslation) -> some View {
+        VStack(spacing: 30) {
+            HStack { Text(item.target.title).font(.headline); Spacer(); Button("Done") { speech.stopSpeaking(at: .immediate); display = nil } }
+            Spacer()
+            ScrollView { Text(item.translated).font(.system(size: 44, weight: .semibold, design: .rounded)).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
+            Text(item.original).font(.title3).foregroundStyle(.secondary)
+            Spacer()
+            Button { speak(item) } label: { Label("Read aloud", systemImage: "speaker.wave.2.fill").font(.headline).padding(20).frame(maxWidth: .infinity).background(teal, in: Capsule()).foregroundStyle(.white) }
+        }.padding(28).background(paper).foregroundStyle(ink)
+    }
+
+    private func isSaved(_ item: SavedTranslation) -> Bool { saved.contains { $0.source == item.source && $0.target == item.target && $0.original == item.original && $0.translated == item.translated } }
+    private func toggleSaved(_ item: SavedTranslation) {
+        var list = saved
+        if isSaved(item) { list.removeAll { $0.source == item.source && $0.target == item.target && $0.original == item.original && $0.translated == item.translated } }
+        else { list.insert(item, at: 0) }
+        savedData = (try? JSONEncoder().encode(list)) ?? savedData
+    }
+    private func speak(_ item: SavedTranslation) {
+        guard let voice = AVSpeechSynthesisVoice(language: item.target.voiceCode) else { error = "A voice for this language is not available. Download one in device settings, or use Show card."; return }
+        speech.stopSpeaking(at: .immediate)
+        let utterance = AVSpeechUtterance(string: item.translated)
+        utterance.voice = voice; utterance.rate = 0.43
+        speech.speak(utterance)
+    }
+    @MainActor private func refreshAvailability() async {
+        let from = source, to = target
+        let status = await LanguageAvailability().status(from: from.locale, to: to.locale)
+        guard source == from, target == to else { return }
+        availability = status
+    }
+    private func start(prepare: Bool) {
+        guard !busy else { return }
+        editing = false; error = nil
+        if !prepare {
+            let typed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let phrase = Phrase.all.first(where: { $0.text(source).localizedCaseInsensitiveCompare(typed) == .orderedSame }) {
+                result = SavedTranslation(source: source, target: target, original: typed, translated: phrase.text(target))
+                return
+            }
+        }
+        preparing = prepare; busy = true
+        if !prepare { result = nil }
+        if configuration?.source == source.locale && configuration?.target == target.locale { configuration?.invalidate() }
+        else { configuration = TranslationSession.Configuration(source: source.locale, target: target.locale) }
+    }
+    @MainActor private func perform(_ session: TranslationSession) async {
+        guard busy else { return }
+        defer { busy = false }
+        do {
+            if preparing { try await session.prepareTranslation() }
+            else {
+                let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+                let response = try await session.translate(text)
+                result = SavedTranslation(source: source, target: target, original: text, translated: response.targetText)
+            }
+            await refreshAvailability()
+        } catch is CancellationError { }
+        catch { self.error = "Translation or download did not finish. Check that language packs are installed and retry while connected. The built-in phrasebook is always available.\n\n\(error.localizedDescription)" }
+    }
+}
