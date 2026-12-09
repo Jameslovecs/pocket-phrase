@@ -15,6 +15,10 @@ Hosted WebKit testing exposed a shared speech-client problem when another docume
 
 An empty, zero-volume utterance is invoked synchronously by the final recording tap, after microphone tracks stop, to authorize later asynchronous speech in Safari. This follows [WebKit's gesture handling](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/speech/SpeechSynthesis.cpp). If output is denied or fails to start, text stays available and a visible message offers replay. **No physical iPhone has validated delayed autoplay, speaker audibility, microphone acoustics, Bluetooth routing, or native speech/translation downloads.** Desktop WebKit event checks do not establish those hardware behaviors.
 
+The final **live HTTPS deployment** passed all six recording → recognition → translation → local speech-output directions in both Chrome and WebKit after a fresh offline reload, at application commit `7dad442e5eeba40599c2c37e03cc9a9baca5f5b0` (Site version 5). The real reports record speech start and completion, with no extra Translate or Play tap. GitHub's clean Linux web job (17 unit tests and 66 browser checks) and native macOS build/data job passed in [run 48410338302](https://github.com/Jameslovecs/pocket-phrase/actions/runs/48410338302).
+
+These checks verify the interaction and offline processing, not recognition accuracy. The live WebKit Spanish example recognized “Tiene” instead of “Quiero”; Chinese examples sometimes substitute 據 for 去. Exact outputs are retained in the reports. Both texts remain editable/reviewable; use short phrases and confirm details.
+
 ## Earlier voice update (1.1.0)
 
 The voice update adds a real on-device Whisper base model, not the browser's network-backed SpeechRecognition service. The model and its revision are pinned in `src/packs.ts`.

@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-09T21:32:12.052Z",
-  "url": "http://127.0.0.1:4177",
+  "date": "2026-12-09T21:35:42.440Z",
+  "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
   "browser": "WebKit",
   "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Native browser speech synthesis start/end events verified, speaker audibility not measured.",
   "interaction": "Speak → Translate & play; no separate Translate or Play tap",
@@ -11,7 +11,7 @@
       "target": "zh",
       "spoken": "Could you bring me a bottle of water please?",
       "transcript": "Could you bring me a bottle of water please?",
-      "secondsAfterRecording": 6.767,
+      "secondsAfterRecording": 5.771,
       "offline": true,
       "translation": "能给我拿瓶水吗?",
       "voiceOutput": {
@@ -23,14 +23,14 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 14.443
+      "secondsUntilAudioComplete": 12.598
     },
     {
       "lang": "en",
       "target": "es",
       "spoken": "Could you bring me a bottle of water please?",
       "transcript": "Could you bring me a bottle of water please?",
-      "secondsAfterRecording": 10.707,
+      "secondsAfterRecording": 5.934,
       "offline": true,
       "translation": "¿Me traes una botella de agua, por favor?",
       "voiceOutput": {
@@ -42,18 +42,18 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 17.261
+      "secondsUntilAudioComplete": 13.72
     },
     {
       "lang": "zh",
       "target": "en",
       "spoken": "请问，去机场的巴士在哪里？",
-      "transcript": "請問,據機場的巴士在哪裡?",
-      "secondsAfterRecording": 6.455,
+      "transcript": "請問,去機場的巴士在哪裡?",
+      "secondsAfterRecording": 6.481,
       "offline": true,
-      "translation": "Excuse me, where's the bus from the airport?",
+      "translation": "Where's the bus to the airport?",
       "voiceOutput": {
-        "text": "Excuse me, where's the bus from the airport?",
+        "text": "Where's the bus to the airport?",
         "language": "en-US",
         "local": true,
         "voice": "Samantha",
@@ -61,14 +61,14 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 13.307
+      "secondsUntilAudioComplete": 12.35
     },
     {
       "lang": "zh",
       "target": "es",
       "spoken": "请问，去机场的巴士在哪里？",
       "transcript": "請問,去機場的巴士在哪裡?",
-      "secondsAfterRecording": 5.395,
+      "secondsAfterRecording": 6.994,
       "offline": true,
       "translation": "¿Dónde está el autobús al aeropuerto?",
       "voiceOutput": {
@@ -80,18 +80,18 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 12.206
+      "secondsUntilAudioComplete": 13.892
     },
     {
       "lang": "es",
       "target": "en",
       "spoken": "Quiero una botella de agua por favor.",
-      "transcript": "Quiero una botella de agua por favor",
-      "secondsAfterRecording": 5.422,
+      "transcript": "Tiene una botella de agua por favor",
+      "secondsAfterRecording": 6.451,
       "offline": true,
-      "translation": "I want a bottle of water please.",
+      "translation": "Have a bottle of water please",
       "voiceOutput": {
-        "text": "I want a bottle of water please.",
+        "text": "Have a bottle of water please",
         "language": "en-US",
         "local": true,
         "voice": "Samantha",
@@ -99,14 +99,14 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 11.44
+      "secondsUntilAudioComplete": 12.653
     },
     {
       "lang": "es",
       "target": "zh",
       "spoken": "Quiero una botella de agua por favor.",
-      "transcript": "Quiero una botella de agua por favor",
-      "secondsAfterRecording": 4.925,
+      "transcript": "Quiero una botella de agua por favor.",
+      "secondsAfterRecording": 6.451,
       "offline": true,
       "translation": "我要一瓶水,谢谢",
       "voiceOutput": {
@@ -118,7 +118,9 @@
         "ended": true,
         "error": null
       },
-      "secondsUntilAudioComplete": 13.575
+      "secondsUntilAudioComplete": 15.439
     }
-  ]
+  ],
+  "applicationCommit": "7dad442e5eeba40599c2c37e03cc9a9baca5f5b0",
+  "siteVersion": 5
 }
