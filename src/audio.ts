@@ -120,6 +120,13 @@ export class MicrophoneRecorder {
 
   async stop(): Promise<Float32Array<ArrayBuffer>> {
     const rate = this.context?.sampleRate || VOICE_SAMPLE_RATE;
+    // Release hardware synchronously so the same tap may authorize speech output.
+    // Keep the worklet alive just long enough to flush its final buffered samples.
+    clearTimeout(this.timeout);
+    if (this.context) this.context.onstatechange = null;
+    this.source?.disconnect();
+    this.stream?.getTracks().forEach((track) => { track.onended = null; track.stop(); });
+    this.stream = null;
     // Flush the final worklet buffer before closing the microphone.
     if (this.node && !this.closed) {
       await new Promise<void>((resolve) => {

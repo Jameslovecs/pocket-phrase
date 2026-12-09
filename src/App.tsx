@@ -72,6 +72,7 @@ import {
 import { translate, stopTranslation } from "./translator";
 import { VoiceInput } from "./VoiceInput";
 import { stopTranscription } from "./voice";
+import { LocalSpeechPlayer, idlePlayback, getSpeechVoices, localVoices, chooseVoice, loadOutputPreferences, OUTPUT_PREFERENCES_KEY, type PlaybackState } from "./speech";
 
 type Tab = "translate" | "phrases" | "saved" | "trip";
 type Modal = "packs" | "install" | "about" | null;
@@ -169,8 +170,15 @@ function App() {
   const [showCard, setShowCard] = useState<Card | null>(null);
   const [showTrip, setShowTrip] = useState(false);
   const [toast, setToast] = useState("");
-  const [slow, setSlow] = useState(false);
-  const [speechId, setSpeechId] = useState("");
+  const [outputPrefs, setOutputPrefs] = useState(loadOutputPreferences);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(getSpeechVoices);
+  const [playback, setPlayback] = useState<PlaybackState>(idlePlayback);
+  const player = useRef<LocalSpeechPlayer | null>(null);
+  if (!player.current) player.current = new LocalSpeechPlayer(setPlayback);
+  const translationJob = useRef(0);
+  const speechId = playback.phase === "starting" || playback.phase === "playing" ? playback.id : "";
+  const slow = outputPrefs.slow;
+  const setSlow = (value: boolean) => setOutputPrefs((p) => ({ ...p, slow: value }));
   const [storageEstimate, setStorageEstimate] = useState("");
   const [persistent, setPersistent] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<any>(null);
@@ -178,6 +186,8 @@ function App() {
   const from = data.from,
     to = data.to;
   const ready = readyFor(from, to, installed);
+  const targetVoices = localVoices(to, voices);
+  const selectedVoice = chooseVoice(to, voices, outputPrefs.voices[to]);
   const voiceReady = installed.includes(voicePack.id);
   const inputBusy = working || voiceBusy;
   const matched = findPhrase(text, from);
@@ -279,6 +289,35 @@ function App() {
     document.addEventListener("visibilitychange", refresh);
     return () => document.removeEventListener("visibilitychange", refresh);
   }, []);
+  useEffect(() => {
+    const refresh = () => setVoices(getSpeechVoices());
+    refresh();
+    window.speechSynthesis?.addEventListener("voiceschanged", refresh);
+    const retry = setTimeout(refresh, 1200);
+    return () => { clearTimeout(retry); window.speechSynthesis?.removeEventListener("voiceschanged", refresh); };
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(OUTPUT_PREFERENCES_KEY, JSON.stringify(outputPrefs)); } catch { /* Device preferences are optional. */ }
+  }, [outputPrefs]);
+  useEffect(() => {
+    if (playback.phase === "error" && playback.id !== result?.id && playback.id !== "voice-test") setToast(playback.message);
+  }, [playback]);
+  useEffect(() => {
+    cancelProcessing();
+    player.current?.stop();
+  }, [from, to, tab, modal]);
+  useEffect(() => {
+    const hide = () => { if (document.hidden) { cancelProcessing(); player.current?.stop(); } };
+    const leave = () => { cancelProcessing(); player.current?.stop(); };
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", leave);
+    return () => { document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", leave); leave(); };
+  }, []);
+  function cancelProcessing() {
+    translationJob.current++;
+    stopTranslation();
+    setWorking(false); setStatus("");
+  }
   function notify(message: string) {
     setToast(message);
   }
@@ -406,64 +445,53 @@ function App() {
     setResult(card);
     setData((d) => ({ ...d, history: [card, ...d.history].slice(0, 50) }));
   }
-  async function submit() {
-    const input = text.trim();
-    if (!input || inputBusy) return;
-    setError("");
-    setResult(null);
-    const phrase = findPhrase(input, from);
-    if (phrase) {
-      remember(cardFrom(input, phrase[to], from, to, "phrase"));
-      return;
-    }
-    const cached = [...data.cards, ...data.history].find(
-      (c) => c.from === from && c.to === to && c.original === input,
-    );
-    if (cached) {
-      remember({
-        ...cached,
-        id: crypto.randomUUID(),
-        method: "saved",
-        createdAt: Date.now(),
-      });
-      return;
-    }
-    setWorking(true);
-    setStatus("Checking your language packs…");
-    const verified = await installedPacks().catch(() => []);
-    setInstalled(verified);
-    if (!readyFor(from, to, verified)) {
-      setWorking(false);
-      setStatus("");
-      setError(
-        "Download the language packs for this direction to translate your own words. The phrasebook is ready to use now.",
-      );
-      return;
-    }
-    setWorking(true);
-    setStatus("Starting on-device translation…");
+  async function runTranslation(input: string, autoSpeak: boolean, signal?: AbortSignal): Promise<boolean> {
+    if (!input || signal?.aborted) return false;
+    const id = ++translationJob.current;
+    const current = () => translationJob.current === id && !signal?.aborted;
+    const cancel = () => { if (translationJob.current === id) cancelProcessing(); };
+    signal?.addEventListener("abort", cancel, { once: true });
+    player.current?.stop();
+    setError(""); setResult(null); setWorking(true);
     try {
-      const translated = await translate(input, from, to, setStatus);
-      remember(
-        cardFrom(
-          input,
-          translated,
-          from,
-          to,
-          "model",
-          from !== "en" && to !== "en",
-        ),
-      );
+      let card: Card;
+      const phrase = findPhrase(input, from);
+      const cached = [...data.cards, ...data.history].find((c) => c.from === from && c.to === to && c.original === input);
+      if (phrase) card = cardFrom(input, phrase[to], from, to, "phrase");
+      else if (cached) card = { ...cached, id: crypto.randomUUID(), method: "saved", createdAt: Date.now() };
+      else {
+        setStatus("Checking your language packs…");
+        const verified = await installedPacks().catch(() => []);
+        if (!current()) return false;
+        setInstalled(verified);
+        if (!readyFor(from, to, verified)) throw new Error("Download the language packs for this direction to translate your own words. Your recognized or typed text is kept below.");
+        setStatus("Translating on this device…");
+        const translated = await translate(input, from, to, (message) => { if (current()) setStatus(message); });
+        card = cardFrom(input, translated, from, to, "model", from !== "en" && to !== "en");
+      }
+      if (!current()) return false;
+      remember(card);
+      if (autoSpeak) void player.current?.play(card.translated, card.to, card.id, outputPrefs.voices[card.to], outputPrefs.slow);
+      return true;
     } catch (e) {
-      setError(
-        e instanceof Error
-          ? e.message
-          : "Translation failed. Please try again.",
-      );
+      if (current()) setError(e instanceof Error ? e.message : "Translation could not finish. Your text is kept below.");
+      return false;
     } finally {
-      setWorking(false);
-      setStatus("");
+      signal?.removeEventListener("abort", cancel);
+      if (translationJob.current === id) { setWorking(false); setStatus(""); }
     }
+  }
+  async function submit() {
+    if (inputBusy || !text.trim()) return;
+    if (outputPrefs.enabled) player.current?.prime(to, outputPrefs.voices[to]);
+    await runTranslation(text.trim(), outputPrefs.enabled);
+  }
+  async function translateRecording(transcript: string, signal: AbortSignal) {
+    if (signal.aborted) return false;
+    const input = transcript.trim().slice(0, 300);
+    setText(input);
+    if (transcript.length > 300) notify("The first 300 characters were translated. Use another short recording for the rest.");
+    return runTranslation(input, outputPrefs.enabled, signal);
   }
   async function download(id: string) {
     if (abort.current) return;
@@ -521,41 +549,11 @@ function App() {
     setInstalled(await installedPacks());
     notify("Language pack removed.");
   }
-  async function speak(card: Card) {
-    if (voiceBusy) { notify("Finish or cancel voice input before playing audio."); return; }
-    if (!("speechSynthesis" in window)) {
-      notify("Speech is unavailable here. Use Show card instead.");
-      return;
-    }
-    if (speechId === card.id) {
-      speechSynthesis.cancel();
-      setSpeechId("");
-      return;
-    }
-    const voices = speechSynthesis.getVoices();
-    const voice = voices.find(
-      (v) =>
-        v.localService &&
-        v.lang.toLowerCase().startsWith(card.to === "zh" ? "zh" : card.to),
-    );
-    if (!voice) {
-      notify(
-        `No local ${name(card.to)} voice is available. Download a voice in your device settings, or use Show card.`,
-      );
-      return;
-    }
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(card.translated);
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-    utterance.rate = slow ? 0.72 : 0.9;
-    utterance.onend = () => setSpeechId("");
-    utterance.onerror = () => {
-      setSpeechId("");
-      notify("Audio could not play. Try Show card instead.");
-    };
-    setSpeechId(card.id);
-    speechSynthesis.speak(utterance);
+  function speak(card: Card) {
+    if (inputBusy) { notify("Finish or cancel the current turn before playing audio."); return; }
+    if (speechId === card.id) { player.current?.stop(); return; }
+    player.current?.prime(card.to, outputPrefs.voices[card.to]);
+    void player.current?.play(card.translated, card.to, card.id, outputPrefs.voices[card.to], outputPrefs.slow);
   }
   async function copy(value: string) {
     try {
@@ -595,15 +593,15 @@ function App() {
     }
     if (importRef.current) importRef.current.value = "";
   }
-  const actions = (card: Card) => (
+  const actions = (card: Card, includeAudio = true) => (
     <div className="card-actions">
-      <button
+      {includeAudio && <button
         onClick={() => speak(card)}
         aria-label={`Listen in ${name(card.to)}`}
       >
         <Volume2 size={17} />
         {speechId === card.id ? "Stop" : "Listen"}
-      </button>
+      </button>}
       <button onClick={() => setShowCard(card)}>
         <Maximize2 size={16} />
         Show card
@@ -885,21 +883,50 @@ function App() {
                     Clear
                   </button>
                 </div>
+                <div className="output-settings">
+                  <label className="output-toggle">
+                    <Volume2 size={19} />
+                    <span><strong>Voice output</strong><small>Read translations aloud in {name(to)}</small></span>
+                    <input type="checkbox" role="switch" aria-label="Voice output" checked={outputPrefs.enabled} disabled={inputBusy} onChange={(e) => {
+                      setOutputPrefs((p) => ({ ...p, enabled: e.target.checked }));
+                      if (!e.target.checked) player.current?.stop();
+                    }} />
+                  </label>
+                  {outputPrefs.enabled && <details className="voice-options">
+                    <summary>Voice & speed <span>{selectedVoice ? `${selectedVoice.name} · offline` : "Set up a local voice"}</span></summary>
+                    <label className="voice-select-label">Output voice
+                      <select aria-label="Output voice" disabled={inputBusy || !targetVoices.length} value={targetVoices.some((v) => v.voiceURI === outputPrefs.voices[to]) ? outputPrefs.voices[to] : ""} onChange={(e) => setOutputPrefs((p) => ({ ...p, voices: { ...p.voices, [to]: e.target.value } }))}>
+                        <option value="">Automatic{selectedVoice ? ` · ${selectedVoice.name}` : " · no local voice"}</option>
+                        {targetVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}</option>)}
+                      </select>
+                    </label>
+                    <div className="voice-option-actions">
+                      <label className="slow-toggle"><input type="checkbox" checked={slow} disabled={inputBusy} onChange={(e) => setSlow(e.target.checked)} />Slower speech</label>
+                      <button className="text-button" disabled={inputBusy || !selectedVoice} onClick={() => {
+                        player.current?.prime(to, outputPrefs.voices[to]);
+                        void player.current?.play({ en: "Hello. Your English voice is ready.", es: "Hola. Esta es la voz en español.", zh: "你好，这是中文语音。" }[to], to, "voice-test", outputPrefs.voices[to], slow);
+                      }}>Test voice</button>
+                      <button className="text-button" disabled={inputBusy} onClick={() => setVoices(getSpeechVoices())}>Refresh voices</button>
+                    </div>
+                    {!selectedVoice && <p className="voice-availability">No offline {name(to)} voice found yet. Set up a local voice, then refresh. Text translation still works.</p>}
+                    <p className="fineprint">Only voices installed on your device appear here. In iPhone Settings, search for Voices and download your language in the speech accessibility settings. Return here and refresh voices. Test once in airplane mode before traveling.</p>
+                  </details>}
+                  {playback.id === "voice-test" && playback.message && <p className="voice-message" role="status">{playback.message}</p>}
+                </div>
                 <VoiceInput
+                  key={`${from}-${to}`}
                   lang={from}
                   installed={voiceReady}
                   checking={checkingPacks}
                   disabled={working || checkingPacks}
                   active={!modal}
+                  voiceOutput={outputPrefs.enabled}
                   onGetPack={() => setModal("packs")}
                   onBusy={setVoiceBusy}
-                  onTranscript={(transcript) => {
-                    const joined = [text.trim(), transcript].filter(Boolean).join(from === "zh" ? "" : " ");
-                    setText(joined.slice(0, 300));
-                    setResult(null);
-                    setError("");
-                    if (joined.length > 300) notify("The first 300 characters were added. Translate this part, then record another short sentence.");
-                  }}
+                  onStart={() => { player.current?.stop(); setError(""); }}
+                  onFinishTap={() => { if (outputPrefs.enabled) player.current?.prime(to, outputPrefs.voices[to]); }}
+                  onTranslate={translateRecording}
+                  onCancel={() => { cancelProcessing(); player.current?.stop(); }}
                 />
                 <textarea
                   lang={from}
@@ -930,7 +957,7 @@ function App() {
                   <span>{text.length}/300 · Short sentences work best</span>
                   <button
                     className="primary"
-                    onClick={working ? stopTranslation : submit}
+                    onClick={working ? cancelProcessing : submit}
                     disabled={!text.trim() || voiceBusy}
                   >
                     {working ? (
@@ -946,7 +973,7 @@ function App() {
                     )}
                   </button>
                 </div>
-                {working && (
+                {working && !voiceBusy && (
                   <div role="status" className="engine-status">
                     <LoaderCircle className="spin" size={18} />
                     {status}
@@ -983,7 +1010,15 @@ function App() {
                         confirm important details.
                       </p>
                     )}
-                    {actions(result)}
+                    <div className="voice-result-output">
+                      <button className="primary play-translation" disabled={inputBusy} onClick={() => speak(result)} aria-label={speechId === result.id ? "Stop translation audio" : "Play translation"}>
+                        {speechId === result.id ? <StopCircle size={21} /> : <Volume2 size={21} />}
+                        {speechId === result.id ? "Stop audio" : "Play translation"}
+                      </button>
+                      <div><strong>{name(result.to)} audio</strong><span>{playback.id === result.id && playback.message ? playback.message : "Replay whenever you need. Both texts are kept."}</span></div>
+                    </div>
+                    {playback.id === result.id && playback.phase === "error" && <p className="notice audio-notice" role="status">{playback.message}</p>}
+                    {actions(result, false)}
                     <button className="reply-button" onClick={swap}>
                       <ArrowLeftRight size={16} />
                       Let them reply in {name(to)}
@@ -1522,7 +1557,7 @@ function App() {
             </p>
           )}
           <h3 className="modal-subheading">Speak your own words</h3>
-          <p className="muted">One voice pack covers English, Chinese, and Spanish. Record up to 20 seconds, review the words, then translate. Your microphone audio stays on this device and is discarded after use.</p>
+          <p className="muted">One voice pack covers English, Chinese, and Spanish. Tap Speak, say a short sentence, then tap Translate & play to hear the answer. Both texts are kept. Recordings finish automatically at 20 seconds; audio stays on this device and is discarded after use.</p>
           <div className="pack-list voice-pack-list">
             <div className="pack">
               <div>
@@ -1825,7 +1860,7 @@ function App() {
             </button>
           </div>
           <p className="fineprint">
-            Version 1.0 · MIT-licensed app. Translation models retain their
+            Version 1.2 · MIT-licensed app. Translation models retain their
             original licenses.
           </p>
         </ModalBox>
@@ -1835,8 +1870,7 @@ function App() {
           title={`Show & say · ${name(showCard.to)}`}
           onClose={() => {
             setShowCard(null);
-            window.speechSynthesis?.cancel();
-            setSpeechId("");
+            player.current?.stop();
           }}
           wide
         >

@@ -1958,3 +1958,28 @@ html {
 .voice-message.error-text { color: #a02f24; }
 .voice-download { font-size: 14px; margin-top: 9px; min-height: 32px; }
 @media(max-width: 480px) { .voice-input { padding: 10px; } .voice-controls { gap: 8px; } .voice-button { padding: 9px 10px; } }
+
+.output-settings { margin: 12px 20px 16px; padding: 14px; background: #f1f6f2; border: 1px solid #d9e4dc; border-radius: 14px; }
+.output-toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.output-toggle > span { flex: 1; }
+.output-toggle strong { display: block; font-size: 15px; font-weight: 650; }
+.output-toggle small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; color: #53685e; }
+.output-toggle input { width: 21px; height: 21px; accent-color: #1b4b3e; flex: 0 0 auto; }
+.voice-options { margin-top: 12px; font-size: 14px; }
+.voice-options summary { cursor: pointer; line-height: 1.5; }
+.voice-options summary span { display: block; color: #53685e; margin: 3px 0 0 15px; overflow-wrap: anywhere; }
+.voice-select-label { display: grid; gap: 6px; margin: 14px 0 10px; }
+.voice-select-label select { width: 100%; min-width: 0; padding: 10px; border: 1px solid #b8cabe; background: white; border-radius: 8px; font-size: 16px; }
+.voice-option-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.voice-option-actions button { font-size: 14px; min-height: 40px; }
+.voice-availability { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: #785536; }
+.voice-input.is-recording .voice-meter { margin: 10px 0 0; width: 100%; }
+.voice-input.is-recording .voice-button { flex: 1; }
+.voice-result-output { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 18px 0 12px; }
+.voice-result-output > div { flex: 1; min-width: 140px; }
+.voice-result-output strong { display: block; font-size: 14px; }
+.voice-result-output span { display: block; font-size: 14px; line-height: 1.45; color: #53685e; margin-top: 4px; }
+.play-translation { min-height: 48px; }
+.audio-notice { font-size: 14px; }
+@media (min-width: 700px) { .output-settings { margin-left: 0; margin-right: 0; } }
+@media (max-width: 480px) { .voice-input.is-recording .voice-button { font-size: 14px; } .voice-time { font-size: 13px; } .voice-result-output { align-items: stretch; } }

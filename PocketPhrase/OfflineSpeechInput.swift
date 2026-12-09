@@ -83,7 +83,7 @@ final class OfflineSpeechInput: ObservableObject {
             engine.prepare()
             try engine.start()
             phase = .recording
-            message = "Speak in \(language.title), then tap Done. Maximum 20 seconds."
+            message = "Speak in \(language.title), then tap the translate button to finish this turn. Maximum 20 seconds."
             timer = Task { [weak self] in
                 for second in 1...20 {
                     do { try await Task.sleep(for: .seconds(1)) } catch { return }
@@ -123,7 +123,7 @@ final class OfflineSpeechInput: ObservableObject {
         let words = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
         cleanUp()
         if words.isEmpty { error = "No words were heard. Speak closer to the microphone and try again." }
-        else { completedText = words; message = "Words added. Review them before tapping Translate." }
+        else { completedText = words; message = "Recording finished. Your recognized words are below." }
     }
 
     private func fail(_ message: String) { cleanUp(); error = message }

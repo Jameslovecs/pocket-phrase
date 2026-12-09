@@ -21,7 +21,14 @@ struct ContentView: View {
     @State private var search = ""
     @State private var confirmClear = false
     @State private var display: SavedTranslation?
-    @State private var speech = AVSpeechSynthesizer()
+    @StateObject private var speech = SpeechOutput()
+    @AppStorage("voice-output-enabled") private var voiceOutput = true
+    @AppStorage("voice-output-slow") private var slowSpeech = false
+    @AppStorage("voice-output-en") private var englishVoice = ""
+    @AppStorage("voice-output-zh") private var chineseVoice = ""
+    @AppStorage("voice-output-es") private var spanishVoice = ""
+    @State private var translationID = UUID()
+    @State private var pendingText = ""
     @StateObject private var voiceInput = OfflineSpeechInput()
     @AppStorage("saved-translations") private var savedData = Data()
     @Environment(\.scenePhase) private var scenePhase
@@ -57,11 +64,11 @@ struct ContentView: View {
             .toolbar(.hidden, for: .navigationBar)
             .tint(teal)
             .translationTask(configuration) { session in await perform(session) }
-            .onChange(of: input) { _, _ in if !busy { result = nil } }
+            .onChange(of: input) { _, words in if !busy && result?.original != words { result = nil } }
             .onChange(of: voiceInput.completedText) { _, words in
                 guard let words else { return }
-                input = [input.trimmingCharacters(in: .whitespacesAndNewlines), words].filter { !$0.isEmpty }.joined(separator: source == .chinese ? "" : " ")
-                result = nil
+                input = String(words.prefix(300))
+                start(prepare: false)
             }
             .confirmationDialog("Remove all saved cards?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Remove all", role: .destructive) { savedData = Data() }
@@ -70,10 +77,10 @@ struct ContentView: View {
             .task(id: pairID) { await refreshAvailability() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { Task { await refreshAvailability() } }
-                else if phase == .background { voiceInput.cancel() }
+                else if phase == .background { cancelTurn() }
             }
-            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in voiceInput.cancel() }
-            .onDisappear { voiceInput.cancel() }
+            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in cancelTurn() }
+            .onDisappear { cancelTurn() }
             .fullScreenCover(item: $display) { item in displayView(item) }
             .alert("Unable to complete", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) { error = nil }
@@ -97,7 +104,7 @@ struct ContentView: View {
     }
 
     private func tabButton(_ title: String, icon: String, value: Int) -> some View {
-        Button { editing = false; voiceInput.cancel(); tab = value } label: {
+        Button { editing = false; cancelTurn(); tab = value } label: {
             VStack(spacing: 8) { Image(systemName: icon).font(.title3); Text(title).font(.system(size: 12, weight: .semibold)) }
                 .frame(maxWidth: .infinity).padding(.vertical, 14)
                 .foregroundStyle(tab == value ? Color.white : ink)
@@ -110,6 +117,7 @@ struct ContentView: View {
             languageMenu(source, isSource: true)
             Spacer()
             Button {
+                speech.stop()
                 let old = source; source = target; target = old
                 input = ""; result = nil; availability = nil
             } label: { Image(systemName: "arrow.left.arrow.right").padding(12).background(paper, in: Circle()) }
@@ -123,6 +131,7 @@ struct ContentView: View {
         Menu {
             ForEach(TripLanguage.allCases) { option in
                 Button(option.title) {
+                    speech.stop()
                     if isSource { if option == target { target = source }; source = option }
                     else { if option == source { source = target }; target = option }
                     result = nil; availability = nil
@@ -139,6 +148,7 @@ struct ContentView: View {
     private var translationCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack { Label("What would you like to say?", systemImage: "text.bubble").font(.subheadline.bold()); Spacer(); if !input.isEmpty { Button("Clear") { input = ""; result = nil }.font(.caption).disabled(inputBusy) } }
+            voiceOutputControls
             voiceControls
             ZStack(alignment: .topLeading) {
                 if input.isEmpty { Text("Type a short sentence…") .foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5) }
@@ -153,7 +163,12 @@ struct ContentView: View {
                 Divider().padding(.vertical, 4)
                 Text(result.target.title).font(.caption.bold()).foregroundStyle(teal)
                 Text(result.translated).font(.system(size: 25, weight: .medium)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                actions(result)
+                Button { speak(result) } label: {
+                    Label(speech.speakingID == result.id ? "Stop audio" : "Play translation", systemImage: speech.speakingID == result.id ? "stop.fill" : "speaker.wave.2.fill")
+                        .font(.headline).padding(14).frame(maxWidth: .infinity)
+                }.buttonStyle(.borderedProminent).disabled(inputBusy)
+                if !speech.message.isEmpty { Text(speech.message).font(.footnote).foregroundStyle(.secondary) }
+                actions(result, includeAudio: false)
             }
         }.padding(20).background(.white, in: RoundedRectangle(cornerRadius: 24)).foregroundStyle(ink)
     }
@@ -162,7 +177,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 if voiceInput.phase == .recording {
-                    Button { voiceInput.finish() } label: { Label("Done", systemImage: "stop.fill") }.buttonStyle(.borderedProminent)
+                    Button { voiceInput.finish() } label: { Label(voiceOutput ? "Translate & play" : "Translate recording", systemImage: "speaker.wave.2.fill") }.buttonStyle(.borderedProminent)
                     Text("\(voiceInput.seconds) / 20s").font(.subheadline.monospacedDigit())
                 } else if voiceInput.isBusy {
                     ProgressView()
@@ -170,7 +185,7 @@ struct ContentView: View {
                 } else {
                     Button {
                         editing = false
-                        speech.stopSpeaking(at: .immediate)
+                        speech.stop()
                         Task { await voiceInput.start(language: source) }
                     } label: { Label("Speak", systemImage: "mic.fill") }.buttonStyle(.bordered).disabled(busy)
                     Text("On-device · \(source.title)").font(.caption).foregroundStyle(.secondary)
@@ -241,9 +256,9 @@ struct ContentView: View {
         }.foregroundStyle(ink)
     }
 
-    private func actions(_ item: SavedTranslation) -> some View {
+    private func actions(_ item: SavedTranslation, includeAudio: Bool = true) -> some View {
         HStack(spacing: 18) {
-            Button { speak(item) } label: { Label("Listen", systemImage: "speaker.wave.2") }
+            if includeAudio { Button { speak(item) } label: { Label(speech.speakingID == item.id ? "Stop audio" : "Listen", systemImage: "speaker.wave.2") } }
             Button { editing = false; display = item } label: { Label("Show card", systemImage: "arrow.up.left.and.arrow.down.right") }
             Button { toggleSaved(item) } label: { Image(systemName: isSaved(item) ? "bookmark.fill" : "bookmark"); Text(isSaved(item) ? "Saved" : "Save") }
         }.font(.caption.bold()).padding(.top, 6).buttonStyle(.borderless)
@@ -251,7 +266,7 @@ struct ContentView: View {
 
     private func displayView(_ item: SavedTranslation) -> some View {
         VStack(spacing: 30) {
-            HStack { Text(item.target.title).font(.headline); Spacer(); Button("Done") { speech.stopSpeaking(at: .immediate); display = nil } }
+            HStack { Text(item.target.title).font(.headline); Spacer(); Button("Done") { speech.stop(); display = nil } }
             Spacer()
             ScrollView { Text(item.translated).font(.system(size: 44, weight: .semibold, design: .rounded)).frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled) }
             Text(item.original).font(.title3).foregroundStyle(.secondary)
@@ -267,13 +282,46 @@ struct ContentView: View {
         else { list.insert(item, at: 0) }
         savedData = (try? JSONEncoder().encode(list)) ?? savedData
     }
+    private func preferredVoice(_ language: TripLanguage) -> String {
+        switch language { case .english: englishVoice; case .chinese: chineseVoice; case .spanish: spanishVoice }
+    }
+    private var voiceBinding: Binding<String> {
+        Binding(get: { preferredVoice(target) }, set: { value in
+            switch target { case .english: englishVoice = value; case .chinese: chineseVoice = value; case .spanish: spanishVoice = value }
+        })
+    }
+    private var voiceOutputControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle("Voice output", isOn: $voiceOutput).font(.subheadline.bold()).disabled(inputBusy)
+                .onChange(of: voiceOutput) { _, enabled in if !enabled { speech.stop() } }
+            Text("Read translations aloud in \(target.title).").font(.footnote).foregroundStyle(.secondary)
+            if voiceOutput {
+                DisclosureGroup("Voice & speed") {
+                    Picker("Output voice", selection: voiceBinding) {
+                        Text("Automatic").tag("")
+                        ForEach(SpeechOutput.voices(for: target), id: \.identifier) { voice in Text("\(voice.name) · \(voice.language)").tag(voice.identifier) }
+                    }
+                    Toggle("Slower speech", isOn: $slowSpeech)
+                    Text("Uses installed device voices. Download additional voices in iPhone speech accessibility settings. Test once in airplane mode before travel.").font(.footnote).foregroundStyle(.secondary)
+                }.font(.subheadline).disabled(inputBusy)
+            }
+        }.padding(12).background(teal.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
+    }
     private func speak(_ item: SavedTranslation) {
-        guard !voiceInput.isBusy else { return }
-        guard let voice = AVSpeechSynthesisVoice(language: item.target.voiceCode) else { error = "A voice for this language is not available. Download one in device settings, or use Show card."; return }
-        speech.stopSpeaking(at: .immediate)
-        let utterance = AVSpeechUtterance(string: item.translated)
-        utterance.voice = voice; utterance.rate = 0.43
-        speech.speak(utterance)
+        guard !inputBusy else { return }
+        if speech.speakingID == item.id { speech.stop() }
+        else {
+            speech.play(item, slow: slowSpeech, preferred: preferredVoice(item.target))
+            if speech.speakingID == nil && !speech.message.isEmpty { error = speech.message }
+        }
+    }
+    private func cancelTurn() {
+        translationID = UUID(); configuration = nil; busy = false
+        voiceInput.cancel(); speech.stop()
+    }
+    private func complete(_ item: SavedTranslation) {
+        result = item
+        if voiceOutput { speech.play(item, slow: slowSpeech, preferred: preferredVoice(item.target)) }
     }
     @MainActor private func refreshAvailability() async {
         let from = source, to = target
@@ -283,11 +331,12 @@ struct ContentView: View {
     }
     private func start(prepare: Bool) {
         guard !inputBusy else { return }
-        editing = false; error = nil
+        editing = false; error = nil; speech.stop(); translationID = UUID()
+        pendingText = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if !prepare {
             let typed = input.trimmingCharacters(in: .whitespacesAndNewlines)
             if let phrase = Phrase.all.first(where: { $0.text(source).localizedCaseInsensitiveCompare(typed) == .orderedSame }) {
-                result = SavedTranslation(source: source, target: target, original: typed, translated: phrase.text(target))
+                complete(SavedTranslation(source: source, target: target, original: typed, translated: phrase.text(target)))
                 return
             }
         }
@@ -298,16 +347,17 @@ struct ContentView: View {
     }
     @MainActor private func perform(_ session: TranslationSession) async {
         guard busy else { return }
-        defer { busy = false }
+        let id = translationID, from = source, to = target, text = pendingText
+        defer { if translationID == id { busy = false } }
         do {
             if preparing { try await session.prepareTranslation() }
             else {
-                let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
                 let response = try await session.translate(text)
-                result = SavedTranslation(source: source, target: target, original: text, translated: response.targetText)
+                guard translationID == id, !Task.isCancelled else { return }
+                complete(SavedTranslation(source: from, target: to, original: text, translated: response.targetText))
             }
             await refreshAvailability()
         } catch is CancellationError { }
-        catch { self.error = "Translation or download did not finish. Check that language packs are installed and retry while connected. The built-in phrasebook is always available.\n\n\(error.localizedDescription)" }
+        catch { guard translationID == id else { return }; self.error = "Translation or download did not finish. Check that language packs are installed and retry while connected. The built-in phrasebook is always available.\n\n\(error.localizedDescription)" }
     }
 }

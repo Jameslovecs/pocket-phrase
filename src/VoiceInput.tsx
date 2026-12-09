@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, LoaderCircle, Mic, Square, X } from "lucide-react";
+import { Download, LoaderCircle, Mic, Volume2, Languages, X } from "lucide-react";
 import { languages, type Lang } from "./phrases";
 import { MicrophoneRecorder, MAX_RECORDING_SECONDS, canRecordAudio, hasAudibleSpeech, microphoneError } from "./audio";
 import { installedPacks, voicePack } from "./packs";
 import { stopTranslation } from "./translator";
 import { transcribe, stopTranscription } from "./voice";
 
-type Phase = "idle" | "requesting" | "recording" | "processing";
-export function VoiceInput({ lang, installed, checking, disabled, active, onGetPack, onBusy, onTranscript }: {
-  lang: Lang; installed: boolean; checking: boolean; disabled: boolean; active: boolean;
-  onGetPack: () => void; onBusy: (busy: boolean) => void; onTranscript: (text: string) => void;
+type Phase = "idle" | "requesting" | "recording" | "transcribing" | "translating";
+export function VoiceInput({ lang, installed, checking, disabled, active, voiceOutput, onGetPack, onBusy, onStart, onFinishTap, onTranslate, onCancel }: {
+  lang: Lang; installed: boolean; checking: boolean; disabled: boolean; active: boolean; voiceOutput: boolean;
+  onGetPack: () => void; onBusy: (busy: boolean) => void; onStart: () => void; onFinishTap: () => void;
+  onTranslate: (text: string, signal: AbortSignal) => Promise<boolean>; onCancel: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState("");
@@ -17,43 +18,45 @@ export function VoiceInput({ lang, installed, checking, disabled, active, onGetP
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0);
   const recorder = useRef<MicrophoneRecorder | null>(null);
+  const operation = useRef<AbortController | null>(null);
   const job = useRef(0);
   const phaseRef = useRef<Phase>("idle");
   const finishRef = useRef<() => void>(() => {});
+  const callbacks = useRef({ onStart, onFinishTap, onTranslate, onCancel });
+  callbacks.current = { onStart, onFinishTap, onTranslate, onCancel };
   const busy = phase !== "idle";
   const language = languages.find((l) => l.id === lang)!.name;
+  const finishLabel = voiceOutput ? "Translate & play" : "Translate recording";
 
   function updatePhase(next: Phase) { phaseRef.current = next; setPhase(next); onBusy(next !== "idle"); }
-  function cancel(note = "Voice input cancelled. Your typed text was kept.") {
+  function cancel(note = "Voice input cancelled. Your previous text was kept.") {
     job.current++;
-    recorder.current?.cancel();
-    recorder.current = null;
-    stopTranscription();
-    updatePhase("idle");
-    setMessage(note);
+    operation.current?.abort(); operation.current = null;
+    recorder.current?.cancel(); recorder.current = null;
+    stopTranscription(); callbacks.current.onCancel();
+    updatePhase("idle"); setMessage(note);
   }
   useEffect(() => {
-    setPhase("idle"); setMessage(""); setError("");
     return () => {
       job.current++;
-      recorder.current?.cancel();
-      recorder.current = null;
+      operation.current?.abort();
+      recorder.current?.cancel(); recorder.current = null;
       stopTranscription();
-      phaseRef.current = "idle";
-      onBusy(false);
+      if (phaseRef.current !== "idle") callbacks.current.onCancel();
+      phaseRef.current = "idle"; onBusy(false);
     };
-  }, [lang, onBusy]);
+  }, [onBusy]);
   useEffect(() => {
     if (!active && phaseRef.current !== "idle") cancel();
   }, [active]);
   useEffect(() => {
     const visibility = () => {
-      if (document.hidden && phaseRef.current !== "idle") cancel("Voice input stopped when you left the app. Tap the microphone to try again.");
+      if (document.hidden && phaseRef.current !== "idle") cancel("Voice input stopped when you left the app. Tap Speak to try again.");
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && phaseRef.current !== "idle") { event.preventDefault(); cancel(); }
     };
-    const leave = () => { recorder.current?.cancel(); stopTranscription(); };
+    const leave = () => { if (phaseRef.current !== "idle") cancel(); };
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("keydown", escape);
     window.addEventListener("pagehide", leave);
@@ -64,13 +67,16 @@ export function VoiceInput({ lang, installed, checking, disabled, active, onGetP
     };
   }, []);
 
-  async function finish() {
-    if (phaseRef.current !== "recording" || !recorder.current) return;
+  async function finish(manualTap = false) {
+    if (phaseRef.current !== "recording" || !recorder.current || !operation.current) return;
     const id = job.current;
-    updatePhase("processing");
-    setMessage("Finishing your recording…");
+    const signal = operation.current.signal;
+    updatePhase("transcribing"); setMessage("Recognizing your words on this device…");
     try {
-      const audio = await recorder.current.stop();
+      // stop() closes microphone tracks synchronously; only the final buffer flush awaits.
+      const audioReady = recorder.current.stop();
+      if (manualTap) callbacks.current.onFinishTap();
+      const audio = await audioReady;
       recorder.current = null;
       if (job.current !== id) return;
       if (!hasAudibleSpeech(audio)) throw new Error("No clear speech was heard. Speak closer to the microphone for at least a second, then try again.");
@@ -78,12 +84,13 @@ export function VoiceInput({ lang, installed, checking, disabled, active, onGetP
       if (job.current !== id) return;
       const transcript = await transcribe(audio, lang, (text) => { if (job.current === id) setMessage(text); });
       if (job.current !== id) return;
-      onTranscript(transcript);
-      setMessage("Words added below. Review them, then tap Translate.");
+      updatePhase("translating"); setMessage("Translating your words on this device…");
+      const translated = await callbacks.current.onTranslate(transcript, signal);
+      if (job.current === id) setMessage(translated ? "Translation ready. Both texts are kept in Recent conversations." : "Your recognized words are kept below.");
     } catch (e) {
       if (job.current === id) { setError(microphoneError(e)); setMessage(""); }
     } finally {
-      if (job.current === id) updatePhase("idle");
+      if (job.current === id) { operation.current = null; updatePhase("idle"); }
     }
   }
   finishRef.current = () => { void finish(); };
@@ -92,25 +99,24 @@ export function VoiceInput({ lang, installed, checking, disabled, active, onGetP
     if (disabled || phaseRef.current !== "idle") return;
     if (!installed) { onGetPack(); return; }
     const id = ++job.current;
+    operation.current = new AbortController();
     setError(""); setMessage("Allow microphone access to start. Nothing is uploaded."); setSeconds(0); setLevel(0);
-    updatePhase("requesting");
-    window.speechSynthesis?.cancel();
-    // Keep only one inference engine in memory on phones.
-    stopTranslation();
+    updatePhase("requesting"); callbacks.current.onStart();
+    stopTranslation(); // Release the previous inference engine on memory-limited phones.
     const capture = new MicrophoneRecorder(
       (elapsed, volume) => { if (job.current === id) { setSeconds(elapsed); setLevel(volume); } },
       () => finishRef.current(),
-      () => { if (job.current === id) cancel("The microphone was interrupted. Your typed text was kept. Tap to try again."); },
+      () => { if (job.current === id) cancel("The microphone was interrupted. Tap Speak to try again."); },
     );
     recorder.current = capture;
     try {
       await capture.start();
       if (job.current !== id) return;
       updatePhase("recording");
-      setMessage(`Speak in ${language}, then tap Done. Keep it to one short sentence.`);
+      setMessage(`Speak in ${language}, then tap ${finishLabel}. One tap finishes this turn.`);
     } catch (e) {
       if (job.current !== id) return;
-      recorder.current = null;
+      recorder.current = null; operation.current = null;
       setError(microphoneError(e)); setMessage(""); updatePhase("idle");
     }
   }
@@ -119,26 +125,21 @@ export function VoiceInput({ lang, installed, checking, disabled, active, onGetP
     <div className={`voice-input ${phase === "recording" ? "is-recording" : ""}`} role="group" aria-label="Voice input">
       <div className="voice-controls">
         {phase === "recording" ? (
-          <button className="voice-button recording" onClick={() => void finish()} aria-label="Finish recording">
-            <Square size={16} fill="currentColor" /> Done
+          <button className="voice-button recording" onClick={() => void finish(true)} aria-label={finishLabel}>
+            {voiceOutput ? <Volume2 size={18} /> : <Languages size={18} />} {finishLabel}
           </button>
         ) : busy ? (
-          <span className="voice-working"><LoaderCircle className="spin" size={18} />{phase === "requesting" ? "Opening microphone" : "Transcribing"}</span>
+          <span className="voice-working"><LoaderCircle className="spin" size={18} />{phase === "requesting" ? "Opening microphone" : phase === "translating" ? "Translating" : "Recognizing speech"}</span>
         ) : (
           <button className="voice-button" onClick={() => void start()} disabled={disabled || !canRecordAudio()} aria-label={`Speak in ${language}`}>
             <Mic size={18} /> Speak
           </button>
         )}
-        {phase === "recording" ? (
-          <div className="voice-meter" aria-label="Microphone level">
-            <span style={{ width: `${Math.max(3, level * 100)}%` }} />
-          </div>
-        ) : !busy ? (
-          <span className="voice-caption">{checking ? "Checking offline voice…" : !canRecordAudio() ? "Open in Safari or Chrome to use the microphone" : installed ? `Offline voice ready · ${language}` : "Offline voice · one free 80 MB download"}</span>
-        ) : null}
+        {!busy && <span className="voice-caption">{checking ? "Checking offline voice…" : !canRecordAudio() ? "Open in Safari or Chrome to use the microphone" : installed ? `Offline voice ready · ${language}` : "Offline voice · one free 80 MB download"}</span>}
         {phase === "recording" && <span className="voice-time">{Math.floor(seconds)} / {MAX_RECORDING_SECONDS}s</span>}
         {busy && <button className="icon-button" onClick={() => cancel()} aria-label="Cancel voice input"><X size={18} /></button>}
       </div>
+      {phase === "recording" && <div className="voice-meter" aria-label="Microphone level"><span style={{ width: `${Math.max(3, level * 100)}%` }} /></div>}
       {(message || error) && <p className={`voice-message ${error ? "error-text" : ""}`} role={error ? "alert" : "status"}>{error || message}</p>}
       {!checking && !installed && !busy && canRecordAudio() && <button className="text-button voice-download" disabled={disabled} onClick={onGetPack}><Download size={14} /> Get voice pack</button>}
     </div>

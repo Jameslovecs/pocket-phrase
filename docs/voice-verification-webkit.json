@@ -1,34 +1,124 @@
 {
-  "date": "2026-12-09T20:47:31.616Z",
-  "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
+  "date": "2026-12-09T21:13:24.398Z",
+  "url": "http://127.0.0.1:4177",
   "browser": "WebKit",
-  "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking",
+  "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Native browser speech synthesis start/end events verified, speaker audibility not measured.",
+  "interaction": "Speak → Translate & play; no separate Translate or Play tap",
   "network": "Disabled before fresh reload, capture, and inference",
   "cases": [
     {
       "lang": "en",
+      "target": "zh",
       "spoken": "Could you bring me a bottle of water please?",
       "transcript": "Could you bring me a bottle of water please?",
-      "secondsAfterRecording": 5.909,
+      "secondsAfterRecording": 6.878,
       "offline": true,
-      "translation": "¿Me traes una botella de agua, por favor?"
+      "translation": "能给我拿瓶水吗?",
+      "voiceOutput": {
+        "text": "能给我拿瓶水吗?",
+        "language": "zh-CN",
+        "local": true,
+        "voice": "Tingting",
+        "started": true,
+        "ended": true,
+        "error": null
+      },
+      "secondsUntilAudioComplete": 17.015
+    },
+    {
+      "lang": "en",
+      "target": "es",
+      "spoken": "Could you bring me a bottle of water please?",
+      "transcript": "Could you bring me a bottle of water please?",
+      "secondsAfterRecording": 6.982,
+      "offline": true,
+      "translation": "¿Me traes una botella de agua, por favor?",
+      "voiceOutput": {
+        "text": "¿Me traes una botella de agua, por favor?",
+        "language": "es-ES",
+        "local": true,
+        "voice": "Mónica",
+        "started": true,
+        "ended": true,
+        "error": null
+      },
+      "secondsUntilAudioComplete": 13.593
     },
     {
       "lang": "zh",
+      "target": "en",
       "spoken": "请问，去机场的巴士在哪里？",
       "transcript": "請問,據機場的巴士在哪裡?",
-      "secondsAfterRecording": 5.487,
+      "secondsAfterRecording": 5.421,
       "offline": true,
-      "translation": "Excuse me, where's the bus from the airport?"
+      "translation": "Excuse me, where's the bus from the airport?",
+      "voiceOutput": {
+        "text": "Excuse me, where's the bus from the airport?",
+        "language": "en-US",
+        "local": true,
+        "voice": "Samantha",
+        "started": true,
+        "ended": true,
+        "error": null
+      },
+      "secondsUntilAudioComplete": 12.527
+    },
+    {
+      "lang": "zh",
+      "target": "es",
+      "spoken": "请问，去机场的巴士在哪里？",
+      "transcript": "請問,去機場的巴士在哪裡?",
+      "secondsAfterRecording": 7.528,
+      "offline": true,
+      "translation": "¿Dónde está el autobús al aeropuerto?",
+      "voiceOutput": {
+        "text": "¿Dónde está el autobús al aeropuerto?",
+        "language": "es-ES",
+        "local": true,
+        "voice": "Mónica",
+        "started": true,
+        "ended": true,
+        "error": null
+      },
+      "secondsUntilAudioComplete": 16.547
     },
     {
       "lang": "es",
+      "target": "en",
+      "spoken": "Quiero una botella de agua por favor.",
+      "transcript": "Quiero una botella de agua por favor",
+      "secondsAfterRecording": 7.853,
+      "offline": true,
+      "translation": "I want a bottle of water please.",
+      "voiceOutput": {
+        "text": "I want a bottle of water please.",
+        "language": "en-US",
+        "local": true,
+        "voice": "Samantha",
+        "started": true,
+        "ended": true,
+        "error": null
+      },
+      "secondsUntilAudioComplete": 14.189
+    },
+    {
+      "lang": "es",
+      "target": "zh",
       "spoken": "Quiero una botella de agua por favor.",
       "transcript": "Quiero una botella de agua por favor.",
-      "secondsAfterRecording": 6.586,
+      "secondsAfterRecording": 5.91,
       "offline": true,
-      "translation": "I want a bottle of water please."
+      "translation": "我要一瓶水,谢谢",
+      "voiceOutput": {
+        "text": "我要一瓶水,谢谢",
+        "language": "zh-CN",
+        "local": true,
+        "voice": "Tingting",
+        "started": true,
+        "ended": true,
+        "error": null
+      },
+      "secondsUntilAudioComplete": 14.186
     }
-  ],
-  "testedApplicationCommit": "f7920b9e5b98b38b279665882c644dcbefe03e28"
+  ]
 }

@@ -2,7 +2,18 @@
 
 Verified on 2026-12-09. These results describe this build and test environment, not every device.
 
-## Voice update (1.1.0)
+## Conversation audio update (1.2.0)
+
+The recording finish button now runs speech recognition, translation, and target-language output without another Translate or Play tap. Voice output is enabled by default and may be disabled; transcripts and translated text remain in recent history.
+
+- **16 unit tests** cover domain/audio behavior plus strict local-language voice selection, stored preferences, speech lifecycle, stale callbacks, cancellation while waiting for voices, missing voices, blocked autoplay, a silent gesture primer, and output-start timeouts.
+- **63 browser checks** cover the existing product plus the single-finish conversation flow, retained text, replay, output off, saved voice/speed preferences, remote-voice exclusion, cancellation during recognition, and missing/blocked output recovery. These UI tests intentionally substitute recognition and speaker events; real-model checks are separate.
+- The updated real-voice test exercises all six language directions and all three target-language voices after a fresh offline reload. It uses actual Whisper and OPUS-MT inference, calls the browser's native installed-voice synthesis, and checks real start/end events. Only microphone hardware is replaced with known WAV speech through the real AudioWorklet capture pipeline. See `voice-verification*.json` for exact results, browser, URL, timing, and output voice.
+- The native iPhone source compiles for both device and simulator with the same automatic flow and installed voice selection; the updated initial simulator screen was inspected. Native phrase-data checks cover all 114 phrases and saved-card serialization.
+
+An empty, zero-volume utterance is invoked synchronously by the final recording tap, after microphone tracks stop, to authorize later asynchronous speech in Safari. This follows [WebKit's gesture handling](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/speech/SpeechSynthesis.cpp). If output is denied or fails to start, text stays available and a visible message offers replay. **No physical iPhone has validated delayed autoplay, speaker audibility, microphone acoustics, Bluetooth routing, or native speech/translation downloads.** Desktop WebKit event checks do not establish those hardware behaviors.
+
+## Earlier voice update (1.1.0)
 
 The voice update adds a real on-device Whisper base model, not the browser's network-backed SpeechRecognition service. The model and its revision are pinned in `src/packs.ts`.
 
@@ -13,7 +24,7 @@ The voice update adds a real on-device Whisper base model, not the browser's net
 
 The live HTTPS deployment passed the three-language recording → transcript → translation flow with networking disabled in both Chrome and WebKit, at application commit `f7920b9e5b98b38b279665882c644dcbefe03e28`. GitHub’s clean Linux web job (10 unit tests and 45 browser checks) and macOS native build/data job both passed in [run 48400943815](https://github.com/Jameslovecs/pocket-phrase/actions/runs/48400943815). An additional public-site capture/cancel check used Chromium’s virtual microphone through the unmodified browser `getUserMedia` API; no physical microphone was used.
 
-The small voice model can mishear words, and Chinese results may use traditional characters. In the public synthetic Chinese example, it recognized 據 instead of 去; outputs are recorded verbatim. Review the transcript before translation. These are narrow functional checks with clean synthetic audio, not an accent/noise benchmark. Physical microphone hardware, background interruptions on an iPhone, and native Apple speech downloads still need device validation.
+The small voice model can mishear words, and Chinese results may use traditional characters. In the public synthetic Chinese example, it recognized 據 instead of 去; outputs are recorded verbatim. In 1.2.0, translation and playback happen automatically; correct the retained transcript and translate again if recognition was wrong. These are narrow functional checks with clean synthetic audio, not an accent/noise benchmark. Physical microphone hardware, background interruptions on an iPhone, and native Apple speech downloads still need device validation.
 
 ### Reproduce voice checks
 
@@ -25,7 +36,7 @@ POCKET_BROWSER=webkit npm run test:voice
 npm run test:voice -- https://pocket-phrase.jamesbonds520.chatgpt.site
 ```
 
-The fixtures helper creates mono PCM16 WAV files at 16 kHz in `/tmp/pocket-voice-fixtures`. On other systems, provide `en.wav`, `zh.wav`, and `es.wav` in `POCKET_AUDIO_FIXTURES` with the sentences in `tests/real-voice.mjs`. Test profiles are isolated under `/tmp`; `POCKET_TEST_PROFILE` overrides them. Downloads total up to ~440 MB for the voice pack and three translation directions.
+The fixtures helper creates mono PCM16 WAV files at 16 kHz in `/tmp/pocket-voice-fixtures`. On other systems, provide `en.wav`, `zh.wav`, and `es.wav` in `POCKET_AUDIO_FIXTURES` with the sentences in `tests/real-voice.mjs`. Test profiles are isolated under `/tmp`; `POCKET_TEST_PROFILE` overrides them. Downloads total about 558 MB for the voice pack and all four translation packs.
 
 Permission and cancellation tests use synthetic microphone streams, and test-only cache markers to isolate UI logic. Real-model tests use actual downloads and real inference. WebKit UI tests refresh cache status without reloading its ephemeral context; persistent-profile real-model tests explicitly reload offline. Microphone mocks patch the prototype so WebKit garbage collection cannot replace a modified DOM instance wrapper.
 

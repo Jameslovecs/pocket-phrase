@@ -20,7 +20,7 @@ Use the browser's **Install app** or **Add to Home screen** menu. On browsers th
 - Type one short sentence and tap **Translate**. Names, times, currencies, and long sentences deserve extra checking.
 - **Show card** makes the translation large enough to hold up to someone.
 - **Let them reply** swaps languages and opens a clean input field.
-- **Listen** uses a local system voice when available. If you cannot hear audio, check device volume and installed speech voices, or use the large card.
+- Leave **Voice output** on to hear each translated sentence automatically. **Voice & speed** selects a local voice, slower playback, and a test sentence. **Play translation** replays the result; turn the toggle off for a quiet conversation. **Listen** also plays saved cards and phrases. If you cannot hear audio, check device volume and installed speech voices, or use the large card.
 - Save important translations before the next conversation. Saved cards keep their original language pair.
 
 ## On a cruise
@@ -40,10 +40,12 @@ The app is free. It has no checkout or paid upgrade. Your carrier may charge for
 
 1. While online, open **Offline kit** and download **Offline voice input** (about 80 MB). One pack handles English, Chinese, and Spanish. Keep the app open until it says downloaded.
 2. Select the language you will speak under **I SPEAK**. On iPhone, use Safari or the installed home-screen app, and grant microphone access when prompted.
-3. Tap **Speak**, say one short sentence in a quiet place, then tap **Done**. Recording ends automatically after 20 seconds. You can cancel at any time; leaving the app also stops recording.
-4. Wait for the editable transcript, correct any mistakes, then tap **Translate**. Your translation direction still needs its own pack. **Listen** reads the translated result when a local voice is available.
+3. Tap **Speak**, say one short sentence in a quiet place, then tap **Translate & play**. This single tap stops recording, translates, and reads the translated sentence aloud. Recording ends and processes automatically after 20 seconds. You can cancel at any time; leaving the app also stops recording.
+4. Both the transcript and translation remain on screen and in **Recent conversations**. If recognition was wrong, edit the transcript and tap **Translate** to correct it. Your translation direction still needs its own pack. **Play translation** replays the answer. With **Voice output** off, the finish button says **Translate recording** and only produces text.
 5. Tap **Let them reply** to switch languages, and let the other person speak.
 
 Audio stays on your device and is not saved. Processing may take longer on older phones. If permission was denied, enable the microphone for this website in browser settings. A missing/busy microphone or low-memory device leaves typing and the phrasebook available. Chinese speech may be transcribed with simplified or traditional characters. Always review names, numbers, and destinations.
+
+Voice output uses only voices reported as local by the browser. If none is available, open **Voice & speed**, download a voice in the device's speech accessibility settings, return to the app, and tap **Refresh voices**. Some browsers may block automatic audio; the result will offer **Play translation**. Check the selected audio output and volume if needed.
 
 Before travel, test a **new spoken sentence** after enabling airplane mode, disabling Wi-Fi, and reopening the installed app. Physical iPhone hardware has not been verified by this release's automated desktop-browser tests.

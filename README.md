@@ -12,7 +12,7 @@ This is a working installable web app, with an additional native iPhone source p
 2. Tap a suggested phrase or open **Phrasebook**. All **114 travel phrases** are included in three languages, covering flights, cruises, food, hotels, getting around, everyday conversation, and asking for help.
 3. Select your languages, tap **Show card**, and hold up your screen. **Let them reply** switches the direction so the other person can type or speak.
 4. For your own sentences, open **Offline kit** and download the needed language packs. Each direction is about **120 MB**; a two-way conversation needs both directions. All four packs take about **478 MB**. Chinese ↔ Spanish translates via English.
-5. For voice input, download **Offline voice input** in Offline kit (about **80 MB** for all three languages). Choose **I SPEAK**, tap **Speak**, allow the microphone, say one short sentence, then tap **Done**. Review the editable words and tap **Translate**. Recording stops at 20 seconds.
+5. For voice input, download **Offline voice input** in Offline kit (about **80 MB** for all three languages). Choose **I SPEAK**, tap **Speak**, allow the microphone, say one short sentence, then tap **Translate & play**. That one tap finishes recording, translates, and reads the translation aloud. Both texts stay in **Recent conversations**. Recording ends and processes automatically at 20 seconds.
 6. Wait for **App & phrasebook saved for offline**, then install on your home screen. Open the installed app while online and verify its offline kit. Before departure, enable airplane mode, disable Wi-Fi, reopen the app, and translate a new sentence.
 
 The app shell and local inference runtime use about **24 MB uncompressed** in addition to language packs. Downloads are explicit and free; mobile data charges are determined by your connection.
@@ -20,8 +20,9 @@ The app shell and local inference runtime use about **24 MB uncompressed** in ad
 ## What you can do
 
 - Translate short sentences entirely on the device after language-pack download.
-- Speak in English, Chinese, or Spanish with a downloaded Whisper base model. Audio is processed locally, never uploaded or saved, and discarded after use. Transcripts are editable; translation still needs its own language packs.
+- Speak in English, Chinese, or Spanish with a downloaded Whisper base model. Audio is processed locally, never uploaded or saved, and discarded after use. Finish a recording with one tap to translate and hear the answer. Transcripts remain editable; translation still needs its own language packs.
 - Search all 114 bundled phrases in any of the three languages; filter by situation.
+- Voice output is on by default. Choose an installed voice and slower playback under **Voice & speed**, turn automatic speech off when needed, and use **Play translation** to replay any result. Missing voices or blocked audio show an actionable message while keeping the text.
 - Show large conversation cards, copy text, and listen using installed local system voices.
 - Bookmark phrases; save translations; revisit the last 50 conversations.
 - Keep a destination address, hotel or ship, room, return time, and emergency contact on the device.
@@ -74,7 +75,7 @@ npm run test:models -- https://pocket-phrase.jamesbonds520.chatgpt.site
 
 These tests disable networking, reload the page to discard the worker, and translate new sentences in all six directions. Reports are stored in `docs/model-verification*.json`. They are functional checks, not a translation-quality benchmark.
 
-To verify real offline microphone-to-text and speech-to-translation (up to ~440 MB for voice and three translation packs):
+To verify real offline microphone-to-text and speech-to-translation (about 558 MB for voice and all translation packs):
 
 ```sh
 npm run test:voice:fixtures  # macOS system voices; generates local WAV fixtures
@@ -82,11 +83,11 @@ npm run test:voice
 POCKET_BROWSER=webkit npm run test:voice
 ```
 
-This feeds known audio through the real capture worklet and real speech model after an offline reload. It does not use a physical microphone. See [verification limits](docs/TESTING.md).
+This feeds known audio through the real capture worklet and real speech model after an offline reload. It also checks real local speech-synthesis start/end events without an extra Translate or Play tap. It does not use a physical microphone or measure speaker audibility. See [verification limits](docs/TESTING.md).
 
 ## Native iPhone app
 
-Open `PocketPhrase.xcodeproj` with Xcode 16 or later. Minimum OS: **iOS 18**. The native app uses **Apple Translation**, with Apple-managed language downloads, instead of the browser's OPUS-MT models. It includes the same 114 phrases, local saved cards, speech playback, microphone input, and large-text presentation. Native voice input uses Apple Speech with `requiresOnDeviceRecognition = true`; it refuses recognition when the selected language does not support on-device processing. It never falls back to cloud recognition. Allow microphone and speech permissions when tapping Speak. Language readiness depends on the iPhone and its installed Apple resources.
+Open `PocketPhrase.xcodeproj` with Xcode 16 or later. Minimum OS: **iOS 18**. The native app uses **Apple Translation**, with Apple-managed language downloads, instead of the browser's OPUS-MT models. It includes the same 114 phrases, local saved cards, automatic speech output, microphone input with one-tap finish/translation, a voice selector, slower playback, and large-text presentation. Native voice input uses Apple Speech with `requiresOnDeviceRecognition = true`; it refuses recognition when the selected language does not support on-device processing. It never falls back to cloud recognition. Allow microphone and speech permissions when tapping Speak. Language readiness depends on the iPhone and its installed Apple resources.
 
 ```sh
 npm run sync:ios
