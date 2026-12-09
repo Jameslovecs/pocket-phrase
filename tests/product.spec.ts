@@ -1,21 +1,10 @@
 import { test, expect } from "@playwright/test";
 async function nav(page: any, label: string) {
-  const mobile = page.viewportSize().width < 761;
-  await page
-    .getByRole("navigation", {
-      name: mobile ? "Mobile navigation" : "Main navigation",
-      exact: true,
-    })
-    .getByRole("button", {
-      name: label === "Saved" ? /^Saved/ : label,
-      exact: true,
-    })
-    .click();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: label, exact: true }).click();
 }
 async function offlineReady(page: any) {
-  await expect(
-    page.getByRole("heading", { name: "Phrasebook packed." }),
-  ).toBeVisible({ timeout: 90000 });
+  await expect(page.getByRole("button", { name: "Offline kit", exact: true })).toHaveAttribute("data-offline-ready", "true", { timeout: 90000 });
 }
 test("bundled translation, save, show card, reply, and offline reload", async ({
   page,
@@ -33,7 +22,7 @@ test("bundled translation, save, show card, reply, and offline reload", async ({
   );
   await expect(
     page.getByText("Built-in phrase", { exact: true }),
-  ).toBeVisible();
+  ).toHaveText("Built-in phrase");
   await page
     .getByRole("button", { name: "Save translation", exact: true })
     .click();
@@ -146,8 +135,8 @@ test("custom text does not pretend to translate without packs and layouts fit", 
     "Download the language packs",
   );
   await expect(page.locator(".translated-text")).toHaveCount(0);
-  await page.getByRole("button", { name: "Get language packs" }).click();
-  await expect(page.getByRole("dialog")).toContainText("~120 MB");
+  await page.getByRole("button", { name: "Offline kit", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Prepare both sides");
   await page.getByRole("button", { name: "Close dialog" }).click();
   expect(
     await page.evaluate(

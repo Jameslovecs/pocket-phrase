@@ -1,3 +1,16 @@
+# Version 1.4.0 — simple conversation and local audio
+
+- One compact translator screen: language pair, editable input, translation, speaker, microphone. History, phrasebook, saved cards and trip details move to the menu.
+- Typed text translates after a 550 ms pause. Voice keeps the single **Translate & play** finish tap. One setup button prepares both conversation directions, recognition and audio.
+- Selected translation models warm in advance; two recent directions are retained. Greedy decoding, quiet-edge trimming and a faster default Spanish recognition option reduce avoidable work. No fixed iPhone latency is promised.
+- Downloaded neural models generate actual audio files for English, Chinese and Spanish. System speech synthesis and system voice installation are no longer required. Replay reuses generated audio. The microphone closes before playback, audio-route selection is explicit where supported, and errors stay visible.
+- The TTS worker accepts both gzip and host-decompressed pronunciation archives, rejects silent/invalid output, normalizes output volume, and reads numeric Chinese amounts and times.
+- Existing downloads, cards, trip details and history are preserved. Existing users need to download the new output audio packs once. Use the 1.4 recovery link if the old interface remains cached.
+
+Current test details and limitations are in [TESTING.md](TESTING.md). In particular, desktop WebKit is not a physical iPhone, and the compact Spanish model can misrecognize words.
+
+---
+
 # Version 1.3.0 — Faster speech and reliable app updates
 
 - Added **Fast Chinese & English speech** (SenseVoice Small, 240 MB) and **Enhanced Spanish speech** (Whisper Small, 252 MB). Recommended mode selects SenseVoice for Mandarin/English and the larger Whisper model for Spanish when installed. The existing compact 80 MB pack remains supported.

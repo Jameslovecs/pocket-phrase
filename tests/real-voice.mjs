@@ -1,6 +1,6 @@
-// Real Whisper inference from reproducible synthetic speech, via the capture UI.
+// Real SenseVoice/Whisper inference from reproducible synthetic speech, via the capture UI.
 // Only microphone hardware is substituted; worklet, resampling, cache, worker,
-// models, translation, and installed-voice speech synthesis are real. Physical
+// models, translation, and local waveform synthesis and media playback are real. Physical
 // microphone/speaker hardware and iPhone Safari still need separate validation.
 import { chromium, webkit, expect } from "@playwright/test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -32,24 +32,26 @@ const context = await (safari ? webkit : chromium).launchPersistentContext(
   { ...(safari ? {} : { channel: "chrome" }), headless: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
 );
 await context.addInitScript(() => {
-  // Same-origin speech frames have their own native constructors in WebKit.
-  // Observe every real engine and retain its wrappers in the top document.
-  let outputRoot;
-  try { outputRoot = window.top; void outputRoot.location.href; } catch { return; }
-  outputRoot.__spokenOutput ||= [];
-  outputRoot.__retainedUtterances ||= [];
-  const speechPrototype = Object.getPrototypeOf(speechSynthesis);
-  const nativeSpeak = speechPrototype.speak;
-  speechPrototype.speak = function (utterance) {
-    outputRoot.__retainedUtterances.push(utterance);
-    if (utterance.text) {
-      const record = { text: utterance.text, language: utterance.lang, local: utterance.voice?.localService, voice: utterance.voice?.name, started: false, ended: false, startedAt: null, error: null };
-      outputRoot.__spokenOutput.push(record);
-      utterance.addEventListener("start", () => { record.started = true; record.startedAt = Date.now(); });
-      utterance.addEventListener("end", () => { record.ended = true; });
-      utterance.addEventListener("error", event => { record.error = event.error; });
+  // Observe actual PCM media output. System speech is forbidden in this test.
+  window.__spokenOutput = [];
+  speechSynthesis.speak = () => { throw Error("System speech synthesis must not be used"); };
+  const nativePlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (this.dataset.pocketOutput && this.dataset.text) {
+      const element = this;
+      const record = { text: this.dataset.text, language: this.dataset.language, engine: "local-wav", volume: this.volume, muted: this.muted, started: false, ended: false, startedAt: null, error: null, pcm: null };
+      window.__spokenOutput.push(record);
+      element.addEventListener("playing", () => { record.started = true; record.startedAt = Date.now(); }, { once: true });
+      element.addEventListener("ended", () => { record.ended = true; record.endPosition = element.currentTime; }, { once: true });
+      element.addEventListener("error", () => { record.error = element.error?.message || "media error"; }, { once: true });
+      fetch(element.src).then(r => r.arrayBuffer()).then(buffer => {
+        const view = new DataView(buffer), samples = (buffer.byteLength - 44) / 2, rate = view.getUint32(24, true);
+        let peak = 0, energy = 0;
+        for (let i = 0; i < samples; i++) { const v = view.getInt16(44 + i * 2, true) / 32768; peak = Math.max(peak, Math.abs(v)); energy += v * v; }
+        record.pcm = { samples, sampleRate: rate, duration: samples / rate, peak, rms: Math.sqrt(energy / samples) };
+      });
     }
-    return nativeSpeak.call(this, utterance);
+    return nativePlay.call(this);
   };
   window.__captureContexts = [];
   window.__captureTracks = [];
@@ -87,9 +89,10 @@ try {
     if (w && w.state !== "activated") await new Promise(resolve => w.addEventListener("statechange", () => { if (w.state === "activated") resolve(); }));
   });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Phrasebook packed." })).toBeVisible({ timeout: 120000 });
+  await expect(page.getByRole("button", { name: "Offline kit", exact: true })).toHaveAttribute("data-offline-ready", "true", { timeout: 120000 });
   await page.getByRole("button", { name: "Offline kit", exact: true }).click();
-  for (const name of ["Fast Chinese & English speech", "Enhanced Spanish speech", "English to Spanish", "Chinese to English", "Spanish to English", "English to Chinese"]) {
+  await page.getByText("Manage individual downloads", { exact: true }).click();
+  for (const name of ["Fast Chinese & English speech", "Offline voice input", "English audio", "Spanish audio", "Chinese audio", "English to Spanish", "Chinese to English", "Spanish to English", "English to Chinese"]) {
     const download = page.getByRole("button", { name: `Download ${name}`, exact: true });
     if (await download.count()) { console.log("Downloading", name); await download.click(); }
     await expect.poll(async () => {
@@ -99,10 +102,10 @@ try {
     }, { timeout: 600000 }).toBe(true);
   }
   await page.getByRole("button", { name: "Close dialog" }).click();
-  if (await page.getByRole("button", { name: "Clear history", exact: true }).count()) {
-    page.once("dialog", d => d.accept());
-    await page.getByRole("button", { name: "Clear history", exact: true }).click();
-  }
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("pocket-phrase-v1")); data.history = []; data.cards = []; localStorage.setItem("pocket-phrase-v1", JSON.stringify(data));
+    localStorage.setItem("pocket-input-model", "auto"); localStorage.setItem("pocket-phrase-voice-output-v1", JSON.stringify({ enabled: true, slow: false, voices: { en: "", es: "", zh: "" } }));
+  });
   await context.setOffline(true);
   await page.reload();
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
@@ -117,6 +120,7 @@ try {
     await expect(page.getByLabel("Text to translate")).toBeDisabled();
     await page.evaluate(() => window.__playVoiceFixture());
     await page.waitForFunction(() => window.__voiceFixtureEnded, { timeout: 30000 });
+    const outputCount = await page.evaluate(() => window.__spokenOutput.length);
     const start = Date.now();
     await page.getByRole("button", { name: "Translate & play" }).click();
     await expect(page.getByLabel("Text to translate")).not.toHaveValue("", { timeout: 120000 });
@@ -132,10 +136,13 @@ try {
       await expect(page.locator(".translated-text")).toContainText(item.expectedTranslation || (item.to === "zh" ? /水/ : item.lang === "zh" ? /airport|aeropuerto/i : /water|agua/i), { timeout: 120000 });
       result.translation = await page.locator(".translated-text").innerText();
       await expect(model).toHaveText(/^On-device translation$/);
-      await page.waitForFunction(() => window.__spokenOutput.at(-1)?.ended || window.__spokenOutput.at(-1)?.error, { timeout: 30000 });
+      await page.waitForFunction(count => window.__spokenOutput.length > count && (window.__spokenOutput.at(-1)?.ended || window.__spokenOutput.at(-1)?.error), outputCount, { timeout: 45000 });
       result.voiceOutput = await page.evaluate(() => window.__spokenOutput.at(-1));
-      expect(result.voiceOutput).toMatchObject({ text: result.translation, local: true, started: true, ended: true, error: null });
+      expect(result.voiceOutput).toMatchObject({ text: result.translation, engine: "local-wav", volume: 1, muted: false, started: true, ended: true, error: null });
       expect(result.voiceOutput.language).toMatch(new RegExp(`^${item.to}`));
+      expect(result.voiceOutput.pcm.peak).toBeGreaterThan(0.01);
+      expect(result.voiceOutput.pcm.rms).toBeGreaterThan(0.001);
+      expect(result.voiceOutput.endPosition).toBeGreaterThan(0.1);
       result.secondsUntilAudioComplete = (Date.now() - start) / 1000;
       result.secondsUntilAudioStarted = (result.voiceOutput.startedAt - start) / 1000;
       if (item.fixture) {
@@ -149,6 +156,10 @@ try {
     }
   }
   await page.screenshot({ path: `/tmp/pocket-voice-${safari ? "webkit" : "chrome"}.png`, fullPage: true });
-  await writeFile(`docs/voice-verification${safari ? "-webkit" : ""}.json`, JSON.stringify({ date: new Date().toISOString(), url: base, browser: safari ? "WebKit" : "Chrome", audio: "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Native browser speech synthesis start/end events verified, speaker audibility not measured.", interaction: "Speak → Translate & play; no separate Translate or Play tap", network: "Disabled before fresh reload, capture, and inference", cases: report }, null, 2));
-  console.log("PASS: all six directions plus the reported Chinese price sentence automatically translate and complete native local speech output offline; manual replay also completes.");
+  await writeFile(`docs/voice-verification${safari ? "-webkit" : ""}.json`, JSON.stringify({ date: new Date().toISOString(), url: base, browser: safari ? "WebKit" : "Chrome", audio: "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Actual non-silent WAV samples, native media playback, advancing playback time, and completion verified. System speech synthesis disabled. Physical speaker audibility not measured.", interaction: "Speak → Translate & play; no separate Translate or Play tap", network: "Disabled before fresh reload, capture, and inference", cases: report }, null, 2));
+  console.log("PASS: all six directions plus the reported Chinese price sentence automatically translate and complete real locally generated WAV playback offline; manual replay also completes.");
+} catch (error) {
+  console.log('FAILED STATE', JSON.stringify(await page.evaluate(() => ({ text: document.body.innerText, output: window.__spokenOutput, media: [...document.querySelectorAll('audio')].map(a => ({ ready: a.readyState, paused: a.paused, time: a.currentTime, ended: a.ended, text: a.dataset.text, error: a.error?.message })) }))));
+  await page.screenshot({ path: '/tmp/pocket-voice-failure.png', fullPage: true });
+  throw error;
 } finally { await context.close(); }

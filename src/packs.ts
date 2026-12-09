@@ -81,14 +81,23 @@ export const accurateVoicePack = {
     { name: "onnx/decoder_model_merged_quantized.onnx", size: 156750845 },
   ],
 };
-export const voicePacks = [senseVoicePack, accurateVoicePack, voicePack];
+export const voicePacks = [senseVoicePack, voicePack, accurateVoicePack];
 export type VoicePack = (typeof voicePacks)[number];
 export function chooseInputPack(lang: Lang, installed: string[], preferred = "auto"): VoicePack | undefined {
   const available = voicePacks.filter(p => installed.includes(p.id) && p.languages.includes(lang));
   return available.find(p => p.id === preferred) || available[0];
 }
-export const allPacks = [...packs, ...voicePacks];
-export function packFiles(p: Pack | VoicePack) {
+export const outputPacks = [
+  { id: "output-en", name: "English audio", lang: "en" as Lang, revision: "76da6ca287517a49f58b943c4c4fdb0c1e94d61f", repository: "csukuangfj/vits-piper-en_US-amy-low", model: "en_US-amy-low.onnx", files: [{ name: "en_US-amy-low.onnx", size: 63104657 }, { name: "tokens.txt", size: 763 }] },
+  { id: "output-es", name: "Spanish audio", lang: "es" as Lang, revision: "d5cddb304d484989611c1684db8878d4ef2fc506", repository: "csukuangfj/vits-piper-es_ES-davefx-medium", model: "es_ES-davefx-medium.onnx", files: [{ name: "es_ES-davefx-medium.onnx", size: 63201422 }, { name: "tokens.txt", size: 907 }] },
+  { id: "output-zh", name: "Chinese audio", lang: "zh" as Lang, revision: "57345c004e13ed640e408c4c29ab56187b18f065", repository: "csukuangfj/icefall-tts-aishell3-vits-low-2024-04-06", model: "exp/vits-epoch-960.onnx", files: [{ name: "exp/vits-epoch-960.onnx", size: 30482262 }, { name: "data/lexicon.txt", size: 2042943 }, { name: "data/tokens.txt", size: 1671 }] },
+];
+export type OutputPack = (typeof outputPacks)[number];
+export const allPacks = [...packs, ...voicePacks, ...outputPacks];
+export function conversationPacks(from: Lang, to: Lang) {
+  return [...new Set([...route(from, to), ...route(to, from), ...[from, to].map(lang => lang === "es" ? voicePack.id : senseVoicePack.id), ...[from, to].map(lang => `output-${lang}`)])];
+}
+export function packFiles(p: Pack | VoicePack | OutputPack) {
   if ("files" in p) return p.files;
   return [
     { name: "config.json", size: p.config },
@@ -99,7 +108,7 @@ export function packFiles(p: Pack | VoicePack) {
     { name: "onnx/decoder_model_merged_quantized.onnx", size: 60212804 },
   ];
 }
-export function fileKey(p: Pack | VoicePack, name: string) {
+export function fileKey(p: Pack | VoicePack | OutputPack, name: string) {
   return `${location.origin}/models/${p.id}/${p.revision}/${name}`;
 }
 export async function installedPacks() {

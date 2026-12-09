@@ -4,8 +4,8 @@ test("offline cache repairs missing assets and preserves user data", async ({
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Phrasebook packed." }),
-  ).toBeVisible({ timeout: 90000 });
+    page.getByRole("button", { name: "Offline kit", exact: true }),
+  ).toHaveAttribute("data-offline-ready", "true", { timeout: 90000 });
   await page.evaluate(async () => {
     const name = (await caches.keys()).find((k) =>
       k.startsWith("pocket-app-"),
@@ -57,14 +57,8 @@ test("valid backup restore preserves trip and saved cards", async ({
   await expect(page.getByLabel("Source language")).toHaveValue("zh");
   await page.reload();
   await expect(page.getByLabel("Source language")).toHaveValue("zh");
-  const nav = page.getByRole("navigation", {
-    name:
-      page.viewportSize()!.width < 761
-        ? "Mobile navigation"
-        : "Main navigation",
-    exact: true,
-  });
-  await nav.getByRole("button", { name: "My trip", exact: true }).click();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "My trip", exact: true }).click();
   await expect(page.getByLabel("Ship or hotel", { exact: true })).toHaveValue(
     "Ocean Star",
   );

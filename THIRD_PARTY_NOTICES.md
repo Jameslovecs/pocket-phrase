@@ -37,3 +37,26 @@ Voice input downloads the quantized encoder and merged decoder of [Xenova/whispe
 - **sherpa-onnx**, Apache 2.0. The unmodified 2.0.4 WASM binary and matching ASR wrapper come from the official npm distribution, with integrity verified by `scripts/vendor-speech-runtime.mjs`. Limited JS glue changes enable Emscripten MEMFS and browser path helpers. Sources and licenses are recorded in `public/runtime/sherpa/README.md`, `LICENSE`, and `public/licenses/Emscripten-LICENSE.txt`. Pocket Phrase supplies explicitly downloaded local model files.
 
 Model authors do not endorse this app. “Enhanced” describes the larger recognition option, not guaranteed accuracy. A newer conversion date is not a newer trained model.
+
+## Offline spoken audio (1.4)
+
+Downloaded weights are unchanged, pinned in `src/packs.ts`, and not committed.
+
+| Voice | Attribution and upstream | License / model card |
+| --- | --- | --- |
+| English Amy low | Rhasspy/Piper; Mycroft AI Mimic 3 voice data; sherpa-onnx conversion by csukuangfj | [Piper Amy card](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/amy/low/MODEL_CARD), [Mycroft attribution and CC BY-SA 4.0](https://github.com/MycroftAI/mimic3-voices); license copied to `public/licenses/Amy-CC-BY-SA-4.0.txt` |
+| Spanish Davefx medium | Davefx, Rhasspy/Piper, OHF Voice dataset; sherpa-onnx conversion by csukuangfj | [Piper Davefx card](https://huggingface.co/rhasspy/piper-voices/blob/main/es/es_ES/davefx/medium/MODEL_CARD); dataset and base voice declared CC0 |
+| Chinese AISHELL-3 VITS low | Icefall/k2-fsa, AISHELL-3 corpus, sherpa-onnx conversion by csukuangfj | [Pinned distribution](https://huggingface.co/csukuangfj/icefall-tts-aishell3-vits-low-2024-04-06/tree/57345c004e13ed640e408c4c29ab56187b18f065), Apache 2.0 model card |
+
+The audio WASM is the unmodified sherpa-onnx 1.12.37 npm binary, with browser
+MEMFS glue adapted as recorded in `scripts/vendor-tts-runtime.mjs`. The
+sherpa-onnx project is Apache 2.0, but this build also links **eSpeak NG,
+GPL-3.0-or-later**, via Piper phonemize. eSpeak NG pronunciation data are
+bundled as a losslessly repacked archive under the same GPL terms. These
+components are not relicensed under the app's MIT license. The GPL license,
+corresponding source links, pinned dependency sources, and build instructions
+are alongside the runtime in [`public/runtime/tts/README.md`](public/runtime/tts/README.md)
+and `public/licenses/espeak-ng-GPL-3.0.txt`. The open application source and
+worker source are provided in this public repository. Emscripten and other
+runtime dependency notices are in `public/licenses/` and the pinned upstream
+source tree. Model/dataset creators do not endorse this application.

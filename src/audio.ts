@@ -1,3 +1,4 @@
+import { audioSession } from "./localAudio";
 export const VOICE_SAMPLE_RATE = 16000;
 export const MAX_RECORDING_SECONDS = 20;
 
@@ -28,6 +29,20 @@ export function hasAudibleSpeech(audio: Float32Array): boolean {
     if (Math.sqrt(energy / (end - start)) > 0.003) activeFrames++;
   }
   return activeFrames >= 10;
+}
+
+/** Remove waiting time around speech while keeping quiet consonants and pauses. */
+export function trimQuietEdges(audio: Float32Array): Float32Array<ArrayBuffer> {
+  const frame = 320;
+  let first = -1, last = -1;
+  for (let start = 0; start < audio.length; start += frame) {
+    const end = Math.min(audio.length, start + frame);
+    let energy = 0;
+    for (let i = start; i < end; i++) energy += audio[i] * audio[i];
+    if (Math.sqrt(energy / (end - start)) >= 0.002) { if (first < 0) first = start; last = end; }
+  }
+  if (first < 0) return new Float32Array();
+  return audio.slice(Math.max(0, first - 3200), Math.min(audio.length, last + 4800));
 }
 
 export function microphoneError(error: unknown): string {
@@ -67,6 +82,7 @@ export class MicrophoneRecorder {
   async start() {
     if (!canRecordAudio()) throw new Error("Voice input needs a microphone-enabled Safari or Chrome tab. Open this page directly in your browser, or type your sentence.");
     // Create/resume inside the tap's user activation, before waiting for permission.
+    audioSession("play-and-record");
     const context = new AudioContext();
     this.context = context;
     const resumed = context.resume();
@@ -127,6 +143,7 @@ export class MicrophoneRecorder {
     this.source?.disconnect();
     this.stream?.getTracks().forEach((track) => { track.onended = null; track.stop(); });
     this.stream = null;
+    audioSession("playback");
     // Flush the final worklet buffer before closing the microphone.
     if (this.node && !this.closed) {
       await new Promise<void>((resolve) => {
@@ -139,7 +156,7 @@ export class MicrophoneRecorder {
     let offset = 0;
     for (const chunk of this.chunks) { audio.set(chunk, offset); offset += chunk.length; }
     this.cancel();
-    return resampleAudio(audio, rate);
+    return trimQuietEdges(resampleAudio(audio, rate));
   }
 
   cancel() {

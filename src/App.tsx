@@ -65,20 +65,24 @@ import {
   voicePacks,
   chooseInputPack,
   allPacks,
+  outputPacks,
+  conversationPacks,
   packFiles,
   readyFor,
   removePack,
   MODEL_CACHE,
   type DownloadProgress,
 } from "./packs";
-import { translate, stopTranslation, cancelTranslation } from "./translator";
+import { translate, stopTranslation, cancelTranslation, warmTranslation } from "./translator";
 import { VoiceInput } from "./VoiceInput";
 import { stopTranscription } from "./voice";
 import { APP_VERSION, UPDATE_DRAFT, savedDraft, reloadWithDraft, shellStatus, newerVersion } from "./updates";
-import { LocalSpeechPlayer, idlePlayback, getSpeechVoices, localVoices, chooseVoice, loadOutputPreferences, OUTPUT_PREFERENCES_KEY, VOICES_CHANGED, type PlaybackState } from "./speech";
+import { idlePlayback, loadOutputPreferences, OUTPUT_PREFERENCES_KEY, type PlaybackState } from "./speech";
 
-type Tab = "translate" | "phrases" | "saved" | "trip";
-type Modal = "packs" | "install" | "about" | null;
+import { LocalAudioPlayer } from "./localAudio";
+
+type Tab = "translate" | "phrases" | "saved" | "trip" | "history";
+type Modal = "packs" | "install" | "about" | "settings" | null;
 const icons = {
   essentials: MessageCircle,
   flight: Plane,
@@ -92,6 +96,7 @@ const name = (id: Lang) => languages.find((l) => l.id === id)!.name;
 const nativeName = (id: Lang) => languages.find((l) => l.id === id)!.native;
 const tabs: { id: Tab; label: string; icon: typeof MessageCircle }[] = [
   { id: "translate", label: "Translate", icon: Languages },
+  { id: "history", label: "History", icon: MessageCircle },
   { id: "phrases", label: "Phrasebook", icon: BookOpen },
   { id: "saved", label: "Saved", icon: Bookmark },
   { id: "trip", label: "My trip", icon: Luggage },
@@ -153,6 +158,8 @@ function App() {
   const [storageError, setStorageError] = useState(initial.error || "");
   const [tab, setTab] = useState<Tab>("translate");
   const [modal, setModal] = useState<Modal>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const lastAuto = useRef("");
   const [online, setOnline] = useState(navigator.onLine);
   const [offlineReady, setOfflineReady] = useState(false);
   const [installed, setInstalled] = useState<string[]>([]);
@@ -177,10 +184,9 @@ function App() {
   const [toast, setToast] = useState("");
   const [outputPrefs, setOutputPrefs] = useState(loadOutputPreferences);
   const [inputModel, setInputModel] = useState(() => { try { return localStorage.getItem("pocket-input-model") || "auto"; } catch { return "auto"; } });
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(getSpeechVoices);
   const [playback, setPlayback] = useState<PlaybackState>(idlePlayback);
-  const player = useRef<LocalSpeechPlayer | null>(null);
-  if (!player.current) player.current = new LocalSpeechPlayer(setPlayback);
+  const player = useRef<LocalAudioPlayer | null>(null);
+  if (!player.current) player.current = new LocalAudioPlayer(setPlayback);
   const translationJob = useRef(0);
   const speechId = playback.phase === "starting" || playback.phase === "playing" ? playback.id : "";
   const slow = outputPrefs.slow;
@@ -192,10 +198,11 @@ function App() {
   const from = data.from,
     to = data.to;
   const ready = readyFor(from, to, installed);
-  const targetVoices = localVoices(to, voices);
-  const selectedVoice = chooseVoice(to, voices, outputPrefs.voices[to]);
   const selectedInputPack = chooseInputPack(from, installed, inputModel);
   const voiceReady = !!selectedInputPack;
+  const requiredPacks = conversationPacks(from, to);
+  const missingPacks = requiredPacks.filter(id => !installed.includes(id));
+  const conversationReady = offlineReady && missingPacks.length === 0;
   const inputBusy = working || voiceBusy;
   const matched = findPhrase(text, from);
   const filtered = searchPhrases(query, scene);
@@ -332,13 +339,6 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    const refresh = () => setVoices(getSpeechVoices());
-    refresh();
-    window.addEventListener(VOICES_CHANGED, refresh);
-    const retry = setTimeout(refresh, 1200);
-    return () => { clearTimeout(retry); window.removeEventListener(VOICES_CHANGED, refresh); };
-  }, []);
-  useEffect(() => {
     try { localStorage.setItem(OUTPUT_PREFERENCES_KEY, JSON.stringify(outputPrefs)); } catch { /* Device preferences are optional. */ }
   }, [outputPrefs]);
   useEffect(() => {
@@ -353,8 +353,8 @@ function App() {
     player.current?.stop();
   }, [from, to, tab, modal]);
   useEffect(() => {
-    const hide = () => { if (document.hidden) { cancelProcessing(); stopTranslation(); stopTranscription(); player.current?.stop(); } };
-    const leave = () => { cancelProcessing(); stopTranslation(); stopTranscription(); player.current?.stop(); };
+    const hide = () => { if (document.hidden) { cancelProcessing(); stopTranslation(); stopTranscription(); player.current?.release(); } };
+    const leave = () => { cancelProcessing(); stopTranslation(); stopTranscription(); player.current?.release(); };
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", leave);
     return () => { document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", leave); leave(); };
@@ -449,8 +449,25 @@ function App() {
     }
   }
 
+  useEffect(() => {
+    const input = text.trim();
+    if (!input) lastAuto.current = "";
+    const key = `${from}:${to}:${input}`;
+    if (key === lastAuto.current) return;
+    if (tab !== "translate" || modal || inputBusy || !input || (result?.original === input && result.from === from && result.to === to)) return;
+    const timer = setTimeout(() => { lastAuto.current = key; void runTranslation(input, false); }, 550);
+    return () => clearTimeout(timer);
+  }, [text, from, to, tab, modal, inputBusy, result]);
+
+  useEffect(() => {
+    if (!ready || modal || tab !== "translate" || inputBusy) return;
+    const timer = setTimeout(() => warmTranslation(from, to), 150);
+    return () => clearTimeout(timer);
+  }, [from, to, ready, modal, tab]);
+
   function changeLang(which: "from" | "to", value: Lang) {
-    if (inputBusy) return;
+    if (voiceBusy) return;
+    cancelProcessing();
     setData((d) => ({
       ...d,
       [which]: value,
@@ -462,7 +479,8 @@ function App() {
     setError("");
   }
   function swap() {
-    if (inputBusy) return;
+    if (voiceBusy) return;
+    cancelProcessing();
     setData((d) => ({ ...d, from: d.to, to: d.from }));
     setText("");
     setResult(null);
@@ -518,7 +536,7 @@ function App() {
     const current = () => translationJob.current === id && !signal?.aborted;
     const cancel = () => { if (translationJob.current === id) cancelProcessing(); };
     signal?.addEventListener("abort", cancel, { once: true });
-    player.current?.stop();
+    if (!autoSpeak) player.current?.stop();
     setError(""); setResult(null); setWorking(true);
     try {
       let card: Card;
@@ -541,7 +559,7 @@ function App() {
       if (autoSpeak) void player.current?.play(card.translated, card.to, card.id, outputPrefs.voices[card.to], outputPrefs.slow);
       return true;
     } catch (e) {
-      if (current()) setError(e instanceof Error ? e.message : "Translation could not finish. Your text is kept below.");
+      if (current()) { player.current?.stop(); setError(e instanceof Error ? e.message : "Translation could not finish. Your text is kept below."); }
       return false;
     } finally {
       signal?.removeEventListener("abort", cancel);
@@ -559,6 +577,19 @@ function App() {
     setText(input);
     if (transcript.length > 300) notify("The first 300 characters were translated. Use another short recording for the rest.");
     return runTranslation(input, outputPrefs.enabled, signal);
+  }
+  async function prepareConversation() {
+    if (abort.current) return;
+    const controller = new AbortController(); abort.current = controller; setDownloadError("");
+    try {
+      const run = async () => {
+        for (const id of missingPacks) { controller.signal.throwIfAborted(); setInstalled(await downloadPack(id, setProgress, controller.signal)); }
+      };
+      if (navigator.locks) await navigator.locks.request("pocket-language-download", { ifAvailable: true }, async lock => { if (!lock) throw Error("A download is running in another tab."); await run(); });
+      else await run();
+      notify("Your conversation languages are ready offline.");
+    } catch (error) { setDownloadError(controller.signal.aborted ? "Download paused. Completed files are kept." : error instanceof Error ? error.message : "Download failed. Please retry."); }
+    finally { abort.current = null; setProgress(null); }
   }
   async function download(id: string) {
     if (abort.current) return;
@@ -619,6 +650,7 @@ function App() {
   function speak(card: Card) {
     if (inputBusy) { notify("Finish or cancel the current turn before playing audio."); return; }
     if (speechId === card.id) { player.current?.stop(); return; }
+    if (!installed.includes(`output-${card.to}`)) { setModal("packs"); return; }
     void player.current?.playFromTap(card.translated, card.to, card.id, outputPrefs.voices[card.to], outputPrefs.slow);
   }
   async function copy(value: string) {
@@ -731,151 +763,26 @@ function App() {
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <aside className="sidebar">
-        <a
-          className="brand"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setTab("translate");
-          }}
-        >
-          <span className="brand-mark">
-            <MessageCircle size={26} />
-            <span />
-          </span>
-          <span>
-            Pocket
-            <br />
-            <b>Phrase</b>
-          </span>
-        </a>
-        <div className="sidebar-caption">
-          A LITTLE CONFIDENCE.
-          <br />
-          ANYWHERE YOU GO.
-        </div>
-        <nav aria-label="Main navigation">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              className={tab === t.id ? "active" : ""}
-              onClick={() => setTab(t.id)}
-              aria-current={tab === t.id ? "page" : undefined}
-            >
-              <t.icon size={21} />
-              {t.label}
-              {t.id === "saved" &&
-                data.cards.length + data.bookmarks.length > 0 && (
-                  <span className="nav-count">
-                    {data.cards.length + data.bookmarks.length}
-                  </span>
-                )}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="offline-kit">
-            <div className="kit-icon">
-              <Download size={23} />
-            </div>
-            <h3>Pack your words.</h3>
-            <p>
-              A few minutes online.
-              <br />A whole trip connected.
-            </p>
-            <button onClick={() => setModal("packs")}>
-              Prepare for offline
-            </button>
-          </div>
-          <button className="sidebar-link" onClick={() => setModal("install")}>
-            <Smartphone size={17} />
-            Install the app
-          </button>
-          <button className="sidebar-link" onClick={() => setModal("about")}>
-            <HelpCircle size={17} />
-            About & privacy
-          </button>
-          <span className="sidebar-foot">No account. No roaming bill.</span>
-        </div>
-      </aside>
       <div className="main-shell">
         <header className="topbar">
-          <span className="mobile-brand">
-            <MessageCircle size={24} />
-            Pocket Phrase
-          </span>
-          <span className="topbar-caption">LESS LOST. MORE LOCAL.</span>
+          <button className="simple-brand" onClick={() => { setTab("translate"); setMenuOpen(false); }}><Languages size={23} />Pocket Phrase</button>
           <div className="topbar-right">
-            <span className={`connection ${online ? "" : "disconnected"}`}>
-              {online ? <Wifi size={15} /> : <WifiOff size={15} />}
-              <span>{online ? "Online" : "You’re offline"}</span>
-            </span>
-            <button
-              className="subtle-button"
-              aria-label="Offline kit"
-              onClick={() => setModal("packs")}
-            >
-              <Download size={16} />
-              <span>Offline kit</span>
-            </button>
+            <button className="icon-button" aria-label="Offline kit" data-offline-ready={offlineReady} onClick={() => setModal("packs")}><Download size={21} /></button>
+            <button className="icon-button" aria-label="Translation settings" onClick={() => setModal("settings")}><Settings2 size={21} /></button>
+            <button className="icon-button" aria-label="Open menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}><MoreHorizontal size={24} /></button>
           </div>
+          {menuOpen && <nav className="simple-menu" aria-label="Main navigation">
+            {tabs.map(t => <button key={t.id} aria-current={tab === t.id ? "page" : undefined} onClick={() => { setTab(t.id); setMenuOpen(false); }}><t.icon size={19} />{t.label}</button>)}
+            <button onClick={() => { setMenuOpen(false); setModal("install"); }}><Smartphone size={19} />Install app</button>
+            <button onClick={() => { setMenuOpen(false); setModal("about"); }}><HelpCircle size={19} />About & privacy</button>
+          </nav>}
         </header>
         <main id="main">
           {updateAvailable && <div className="notice app-update" role="status">
             <span>A new version is ready. Your saved words and downloads will stay.</span>
             <button className="secondary compact" disabled={inputBusy || !!speechId || !!progress} onClick={() => reloadWithDraft(text)}>Update app</button>
           </div>}
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow">YOUR POCKET TRAVEL COMPANION</div>
-              <h1>
-                {tab === "translate" ? (
-                  <>
-                    Words that travel
-                    <br className="desktop-break" /> with you
-                    <span className="orange">.</span>
-                  </>
-                ) : tab === "phrases" ? (
-                  <>
-                    A phrase for
-                    <br className="desktop-break" /> every little moment
-                    <span className="orange">.</span>
-                  </>
-                ) : tab === "saved" ? (
-                  <>
-                    Your words.
-                    <br className="desktop-break" /> Ready when you are
-                    <span className="orange">.</span>
-                  </>
-                ) : (
-                  <>
-                    A smoother trip
-                    <br className="desktop-break" /> starts here
-                    <span className="orange">.</span>
-                  </>
-                )}
-              </h1>
-              <p>
-                {tab === "translate"
-                  ? "From your first hello to finding your way home."
-                  : tab === "phrases"
-                    ? `${phrases.length} useful phrases. Three languages. No download needed.`
-                    : tab === "saved"
-                      ? "Keep the important things close. Saved only on this device."
-                      : "Your essentials, together. Available even without a signal."}
-              </p>
-            </div>
-            <div className="travel-stamp" aria-hidden="true">
-              <Globe2 />
-              <span>
-                GO FAR.
-                <br />
-                FEEL CLOSER.
-              </span>
-              <div>EN · 中文 · ES</div>
-            </div>
-          </div>
+          <h1 className={tab === "translate" ? "sr-only" : "simple-page-title"}>{tabs.find(t => t.id === tab)?.label}</h1>
           {storageError && (
             <div role="alert" className="notice error">
               {storageError}
@@ -885,13 +792,13 @@ function App() {
           {(tab === "translate" || tab === "phrases") && (
             <div className="language-bar">
               <label>
-                <span>I SPEAK</span>
+
                 <div>
                   <select
                     aria-label="Source language"
                     value={from}
                     onChange={(e) => changeLang("from", e.target.value as Lang)}
-                    disabled={inputBusy}
+                    disabled={voiceBusy}
                   >
                     {languages.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -907,18 +814,18 @@ function App() {
                 aria-label="Swap languages"
                 className="swap-button"
                 onClick={swap}
-                disabled={inputBusy}
+                disabled={voiceBusy}
               >
                 <ArrowLeftRight size={20} />
               </button>
               <label>
-                <span>TRANSLATE TO</span>
+
                 <div>
                   <select
                     aria-label="Target language"
                     value={to}
                     onChange={(e) => changeLang("to", e.target.value as Lang)}
-                    disabled={inputBusy}
+                    disabled={voiceBusy}
                   >
                     {languages.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -930,263 +837,36 @@ function App() {
                   <ChevronDown size={17} />
                 </div>
               </label>
-              <span className="language-note">
-                <ShieldCheck size={17} />
-                Your words stay here
-              </span>
+
             </div>
           )}
           {tab === "translate" && (
-            <div className="translate-layout">
-              <section className="translator-panel" aria-label="Translator">
-                <div className="input-heading">
-                  <span className="eyebrow">SAY SOMETHING</span>
-                  <button
-                    className="text-button"
-                    onClick={() => {
-                      setText("");
-                      setResult(null);
-                      setError("");
-                    }}
-                    disabled={inputBusy || !text}
-                  >
-                    Clear
-                  </button>
-                </div>
-                <div className="output-settings">
-                  <label className="output-toggle">
-                    <Volume2 size={19} />
-                    <span><strong>Voice output</strong><small>Read translations aloud in {name(to)}</small></span>
-                    <input type="checkbox" role="switch" aria-label="Voice output" checked={outputPrefs.enabled} disabled={inputBusy} onChange={(e) => {
-                      setOutputPrefs((p) => ({ ...p, enabled: e.target.checked }));
-                      if (!e.target.checked) player.current?.stop();
-                    }} />
-                  </label>
-                  {outputPrefs.enabled && <details className="voice-options">
-                    <summary>Voice & speed <span>{selectedVoice ? `${selectedVoice.name} · offline` : "Set up a local voice"}</span></summary>
-                    <label className="voice-select-label">Output voice
-                      <select aria-label="Output voice" disabled={inputBusy || !targetVoices.length} value={targetVoices.some((v) => v.voiceURI === outputPrefs.voices[to]) ? outputPrefs.voices[to] : ""} onChange={(e) => setOutputPrefs((p) => ({ ...p, voices: { ...p.voices, [to]: e.target.value } }))}>
-                        <option value="">Automatic{selectedVoice ? ` · ${selectedVoice.name}` : " · no local voice"}</option>
-                        {targetVoices.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}</option>)}
-                      </select>
-                    </label>
-                    <div className="voice-option-actions">
-                      <label className="slow-toggle"><input type="checkbox" checked={slow} disabled={inputBusy} onChange={(e) => setSlow(e.target.checked)} />Slower speech</label>
-                      <button className="text-button" disabled={inputBusy || !selectedVoice} onClick={() => {
-                        void player.current?.playFromTap({ en: "Hello. Your English voice is ready.", es: "Hola. Esta es la voz en español.", zh: "你好，这是中文语音。" }[to], to, "voice-test", outputPrefs.voices[to], slow);
-                      }}>Test voice</button>
-                      <button className="text-button" disabled={inputBusy} onClick={() => { player.current?.stop(); setVoices(getSpeechVoices(true)); }}>Refresh voices</button>
-                    </div>
-                    {!selectedVoice && <p className="voice-availability">No offline {name(to)} voice found yet. Set up a local voice, then refresh. Text translation still works.</p>}
-                    <p className="fineprint">Only voices installed on your device appear here. In iPhone Settings, search for Voices and download your language in the speech accessibility settings. Return here and refresh voices. Test once in airplane mode before traveling.</p>
-                  </details>}
-                  {playback.id === "voice-test" && playback.message && <p className="voice-message" role="status">{playback.message}</p>}
-                </div>
-                <VoiceInput
-                  key={`${from}-${to}`}
-                  lang={from}
-                  installed={voiceReady}
-                  packId={selectedInputPack?.id}
-                  checking={checkingPacks}
-                  disabled={working || checkingPacks}
-                  active={!modal}
-                  voiceOutput={outputPrefs.enabled}
-                  onGetPack={() => setModal("packs")}
-                  onBusy={setVoiceBusy}
-                  onStart={() => { player.current?.stop(); setError(""); }}
-                  onFinishTap={() => { if (outputPrefs.enabled) player.current?.prime(to, outputPrefs.voices[to]); }}
-                  onTranslate={translateRecording}
-                  onCancel={() => { cancelProcessing(); player.current?.stop(); }}
-                />
-                <details className="recognition-options">
-                  <summary>Speech recognition <span>{selectedInputPack?.name || "Choose a speech pack"}</span></summary>
-                  <label className="voice-select-label">Recognition model
-                    <select aria-label="Recognition model" value={voicePacks.some(p => p.id === inputModel && p.languages.includes(from)) ? inputModel : "auto"} disabled={inputBusy} onChange={e => setInputModel(e.target.value)}>
-                      <option value="auto">Recommended for {name(from)}</option>
-                      {voicePacks.filter(p => p.languages.includes(from)).map(p => <option key={p.id} value={p.id} disabled={!installed.includes(p.id)}>{p.name}{installed.includes(p.id) ? "" : " · download first"}</option>)}
-                    </select>
-                  </label>
-                  <p className="fineprint">For quicker Mandarin and English recognition, download Fast Chinese & English speech. Enhanced Spanish speech is a larger, slower option. The compact pack is faster for Spanish and uses less storage.</p>
-                  <button className="text-button" disabled={inputBusy} onClick={() => setModal("packs")}>Manage speech packs</button>
-                </details>
-                <textarea
-                  lang={from}
-                  aria-label="Text to translate"
-                  placeholder={
-                    from === "en"
-                      ? "What would you like to say?"
-                      : from === "zh"
-                        ? "你想说什么？"
-                        : "¿Qué le gustaría decir?"
-                  }
-                  maxLength={300}
-                  value={text}
-                  disabled={inputBusy}
-                  onChange={(e) => {
-                    setText(e.target.value);
-                    setResult(null);
-                    setError("");
-                  }}
-                  onKeyDown={(e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-                      e.preventDefault();
-                      submit();
-                    }
-                  }}
-                />
-                <div className="input-bottom">
-                  <span>{text.length}/300 · Short sentences work best</span>
-                  <button
-                    className="primary"
-                    onClick={working ? cancelProcessing : submit}
-                    disabled={!text.trim() || voiceBusy}
-                  >
-                    {working ? (
-                      <>
-                        <StopCircle size={18} />
-                        Stop
-                      </>
-                    ) : (
-                      <>
-                        <Languages size={19} />
-                        Translate
-                      </>
-                    )}
-                  </button>
-                </div>
-                {working && !voiceBusy && (
-                  <div role="status" className="engine-status">
-                    <LoaderCircle className="spin" size={18} />
-                    {status}
-                  </div>
-                )}
-                {error && (
-                  <div className="notice error" role="alert">
-                    <p>{error}</p>
-                    {!ready && (
-                      <button onClick={() => setModal("packs")}>
-                        Get language packs
-                      </button>
-                    )}
-                  </div>
-                )}
-                {result ? (
-                  <div className="translation-result" aria-live="polite">
-                    <div className="result-heading">
-                      <span className="eyebrow">{name(result.to)}</span>
-                      <span className="small-badge">
-                        {result.method === "phrase"
-                          ? "Built-in phrase"
-                          : result.method === "saved"
-                            ? "Saved translation"
-                            : "On-device translation"}
-                      </span>
-                    </div>
-                    <p lang={result.to} className="translated-text">
-                      {result.translated}
-                    </p>
-                    {result.viaEnglish && (
-                      <p className="fineprint">
-                        Translated via English. Keep sentences simple and
-                        confirm important details.
-                      </p>
-                    )}
-                    <div className="voice-result-output">
-                      <button className="primary play-translation" disabled={inputBusy} onClick={() => speak(result)} aria-label={speechId === result.id ? "Stop translation audio" : "Play translation"}>
-                        {speechId === result.id ? <StopCircle size={21} /> : <Volume2 size={21} />}
-                        {speechId === result.id ? "Stop audio" : "Play translation"}
-                      </button>
-                      <div><strong>{name(result.to)} audio</strong><span>{playback.id === result.id && playback.message ? playback.message : "Replay whenever you need. Both texts are kept."}</span></div>
-                    </div>
-                    {playback.id === result.id && playback.phase === "error" && <p className="notice audio-notice" role="status">{playback.message}</p>}
-                    {actions(result, false)}
-                    <button className="reply-button" onClick={swap}>
-                      <ArrowLeftRight size={16} />
-                      Let them reply in {name(to)}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="translation-empty">
-                    <span className="empty-bubbles">
-                      <MessageCircle />
-                      <MessageCircle />
-                    </span>
-                    <p>
-                      A small sentence.
-                      <br />
-                      <b>A whole new connection.</b>
-                    </p>
-                    <span>
-                      {matched
-                        ? "This phrase is built in and ready offline."
-                        : ready
-                          ? "Language packs ready. Translation runs on this device."
-                          : "Try a phrase below, or download packs for your own words."}
-                    </span>
-                  </div>
-                )}
-                <div className="privacy-line">
-                  <ShieldCheck size={15} />
-                  Private by design. No text is sent to a translation server.
-                </div>
-              </section>
-              <aside className="right-column">
-                <div className="quick-card">
-                  <span className="eyebrow">A GOOD PLACE TO START</span>
-                  <h2>
-                    Little words.
-                    <br /> Big difference.
-                  </h2>
-                  {[
-                    "essentials-14",
-                    "flight-10",
-                    "essentials-3",
-                    "essentials-8",
-                  ].map((id) => {
-                    const p = phrases.find((p) => p.id === id)!;
-                    return (
-                      <button
-                        key={id}
-                        className="quick-phrase"
-                        onClick={() => {
-                          setText(p[from]);
-                          remember(phraseCard(p));
-                          setError("");
-                        }}
-                        disabled={inputBusy}
-                      >
-                        <MessageCircle size={16} />
-                        <span>{p[from]}</span>
-                        <Plus size={16} />
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="ready-card">
-                  <div className="ready-card-icon">
-                    {offlineReady ? <CheckCircle2 /> : <Download />}
-                  </div>
-                  <div>
-                    <h3>
-                      {offlineReady
-                        ? "Phrasebook packed."
-                        : "Getting ready for offline…"}
-                    </h3>
-                    <p>
-                      {offlineReady
-                        ? "Your essential phrases are saved for the journey."
-                        : "Keep this page open while the app saves its offline files."}
-                    </p>
-                    <button
-                      className="text-button"
-                      onClick={() => setModal("packs")}
-                    >
-                      Check your offline kit
-                    </button>
-                  </div>
-                </div>
-              </aside>
-            </div>
+            <section className="translator-panel simple-translator" aria-label="Translator">
+              <div className="simple-input">
+                <div className="input-heading"><span>{name(from)}</span><button className="icon-button" aria-label="Clear text" onClick={() => { cancelProcessing(); player.current?.stop(); setText(""); setResult(null); setError(""); }} disabled={voiceBusy || !text}><X size={19} /></button></div>
+                <textarea lang={from} aria-label="Text to translate" placeholder="Enter text" maxLength={300} value={text} disabled={voiceBusy}
+                  onChange={e => { if (working) cancelProcessing(); player.current?.stop(); setText(e.target.value); setResult(null); setError(""); }}
+                  onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void submit(); } }} />
+                <div className="simple-input-tools"><span>{text.length}/300</span><button className="text-button" onClick={working ? cancelProcessing : submit} disabled={!text.trim() || voiceBusy}>{working ? <><StopCircle size={17} />Stop</> : <>Translate<Languages size={17} /></>}</button></div>
+              </div>
+              <div className="translation-result simple-output" aria-live="polite">
+                <div className="result-heading"><span>{name(to)}</span>{result && <button className="icon-button play-translation" disabled={inputBusy} onClick={() => speak(result)} aria-label={speechId === result.id ? "Stop translation audio" : "Play translation"}>{speechId === result.id ? <StopCircle size={24} /> : <Volume2 size={24} />}</button>}</div>
+                {result ? <>
+                  <p lang={result.to} className="translated-text">{result.translated}</p>
+                  <span className="sr-only small-badge">{result.method === "phrase" ? "Built-in phrase" : result.method === "saved" ? "Saved translation" : "On-device translation"}</span>
+                  {playback.id === result.id && playback.message && <p className={`audio-status ${playback.phase === "error" ? "error-text" : ""}`} role="status">{playback.message}</p>}
+                  <div className="result-bottom">{actions(result, false)}<button className="text-button reply-button" disabled={inputBusy} onClick={swap}><ArrowLeftRight size={16} />Reply in {name(to)}</button></div>
+                </> : <p className="output-placeholder">{working ? "Translating…" : "Translation"}</p>}
+                {working && !voiceBusy && <p className="engine-status" role="status"><LoaderCircle className="spin" size={17} />{status}</p>}
+                {error && <div className="notice error" role="alert"><p>{error}</p>{!ready && <button onClick={() => setModal("packs")}>Download languages</button>}</div>}
+              </div>
+              <VoiceInput key={`${from}-${to}`} lang={from} installed={voiceReady} packId={selectedInputPack?.id} checking={checkingPacks}
+                disabled={working || checkingPacks} active={!modal} voiceOutput={outputPrefs.enabled} onGetPack={() => setModal("packs")} onBusy={setVoiceBusy}
+                onStart={() => { player.current?.stop(); player.current?.prepare(to); setError(""); }}
+                onFinishTap={() => { if (outputPrefs.enabled) player.current?.prime(to, outputPrefs.voices[to]); }}
+                onTranslate={translateRecording} onCancel={() => { cancelProcessing(); player.current?.stop(); }} />
+              <div className="simple-readiness"><span>{online ? "" : "Offline · "}{conversationReady ? "Ready offline" : "Download languages before your trip"}</span><button className="text-button" onClick={() => setModal("packs")}>{conversationReady ? "Manage" : "Set up"}</button></div>
+            </section>
           )}
           {tab === "phrases" && (
             <section>
@@ -1489,49 +1169,7 @@ function App() {
               </div>
             </section>
           )}
-          {tab === "translate" && (
-            <section className="situations">
-              <div className="section-label">
-                <h2>Where are you headed?</h2>
-                <button
-                  className="text-button"
-                  onClick={() => {
-                    setScene("all");
-                    setTab("phrases");
-                  }}
-                >
-                  All phrases
-                </button>
-              </div>
-              <div className="situation-grid">
-                {scenes
-                  .filter((s) =>
-                    ["flight", "cruise", "food", "help"].includes(s.id),
-                  )
-                  .map((s) => {
-                    const Icon = icons[s.id];
-                    return (
-                      <button
-                        className={`situation ${s.id}`}
-                        key={s.id}
-                        onClick={() => {
-                          setScene(s.id);
-                          setQuery("");
-                          setTab("phrases");
-                        }}
-                      >
-                        <span className="situation-icon">
-                          <Icon size={25} />
-                        </span>
-                        <strong>{s.name}</strong>
-                        <span>{s.description}</span>
-                      </button>
-                    );
-                  })}
-              </div>
-            </section>
-          )}
-          {tab === "translate" && data.history.length > 0 && (
+          {tab === "history" && (
             <section className="history-section">
               <div className="section-label">
                 <h2>Recent conversations</h2>
@@ -1569,41 +1207,28 @@ function App() {
               ))}
             </section>
           )}
-          <footer>
-            <span className="app-version">Version {APP_VERSION}</span>
-            <span>
-              <MessageCircle size={16} />
-              Made for the moments between places.
-            </span>
-            <button onClick={() => setModal("about")}>
-              Privacy & how it works
-            </button>
-            <a
-              href="https://github.com/Jameslovecs/pocket-phrase"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Open source
-            </a>
-          </footer>
+          <footer className="simple-footer"><span className="app-version">Version {APP_VERSION}</span><span>Private. On your device.</span></footer>
         </main>
       </div>
-      <nav className="mobile-nav" aria-label="Mobile navigation">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            className={tab === t.id ? "active" : ""}
-            aria-current={tab === t.id ? "page" : undefined}
-            onClick={() => {
-              setTab(t.id);
-              window.scrollTo({ top: 0 });
-            }}
-          >
-            <t.icon size={21} />
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </nav>
+      {modal === "settings" && <ModalBox title="Translation settings" onClose={() => setModal(null)}>
+          <div className="setting-row"><label htmlFor="voice-output">Speak translations automatically</label><input id="voice-output" type="checkbox" role="switch" aria-label="Voice output" checked={outputPrefs.enabled} onChange={e => { setOutputPrefs(p => ({ ...p, enabled: e.target.checked })); if (!e.target.checked) player.current?.stop(); }} /></div>
+          <div className="setting-row"><label htmlFor="slow-output">Slower audio</label><input id="slow-output" type="checkbox" checked={slow} onChange={e => setSlow(e.target.checked)} /></div>
+          <button className="secondary full" disabled={!installed.includes(`output-${to}`)} onClick={() => { void player.current?.playFromTap({ en: "Hello. Your English audio is ready.", es: "Hola. Tu audio está listo.", zh: "你好，语音已准备好。" }[to], to, "voice-test", "", slow); }}>Test {name(to)} audio</button>
+          {playback.id === "voice-test" && <p className="voice-message" role="status">{playback.message}</p>}
+          <p className="fineprint">Audio is generated on this device using your downloaded language. No system voice setup is needed.</p>
+                <details className="recognition-options">
+                  <summary>Advanced recognition options <span>{selectedInputPack?.name || "Choose a speech pack"}</span></summary>
+                  <label className="voice-select-label">Recognition model
+                    <select aria-label="Recognition model" value={voicePacks.some(p => p.id === inputModel && p.languages.includes(from)) ? inputModel : "auto"} disabled={inputBusy} onChange={e => setInputModel(e.target.value)}>
+                      <option value="auto">Recommended for {name(from)}</option>
+                      {voicePacks.filter(p => p.languages.includes(from)).map(p => <option key={p.id} value={p.id} disabled={!installed.includes(p.id)}>{p.name}{installed.includes(p.id) ? "" : " · download first"}</option>)}
+                    </select>
+                  </label>
+                  <p className="fineprint">For quicker Mandarin and English recognition, download Fast Chinese & English speech. Enhanced Spanish speech is a larger, slower option. The compact pack is faster for Spanish and uses less storage.</p>
+                  <button className="text-button" disabled={inputBusy} onClick={() => setModal("packs")}>Manage speech packs</button>
+                </details>
+        <button className="secondary full" onClick={() => setModal("packs")}><Download size={18} />Offline languages</button>
+      </ModalBox>}
       {modal === "packs" && (
         <ModalBox title="Your offline kit" onClose={() => setModal(null)}>
           <p className="modal-intro">
@@ -1638,8 +1263,14 @@ function App() {
               {cacheError}
             </p>
           )}
+          <div className="conversation-setup"><h3>{name(from)} ↔ {name(to)}</h3><p>{conversationReady ? "Text, microphone, and audio are ready offline." : "Prepare both sides of the conversation in one download."}</p>
+            <button className="primary full" disabled={!online || !!progress || !missingPacks.length || inputBusy} onClick={prepareConversation}>{missingPacks.length ? `Download languages · ${Math.round(missingPacks.reduce((sum, id) => sum + packFiles(allPacks.find(p => p.id === id)!).reduce((n, f) => n + f.size, 0), 0) / 1e6)} MB` : "Ready offline"}</button>
+          </div>
+          <details className="advanced-downloads"><summary>Manage individual downloads</summary>
+          <h3 className="modal-subheading">Spoken audio</h3>
+          <div className="pack-list">{outputPacks.map(p => <div className="pack" key={p.id}><div><h4>{p.name}</h4><span>{installed.includes(p.id) ? "Downloaded" : `~${Math.round(packFiles(p).reduce((n, f) => n + f.size, 0) / 1e6)} MB`}</span></div>{installed.includes(p.id) ? <button className="icon-button" aria-label={`Remove ${p.name}`} disabled={!!progress || inputBusy} onClick={() => remove(p.id)}><Trash2 size={18} /></button> : <button className="secondary compact" aria-label={`Download ${p.name}`} disabled={checkingPacks || !!progress || !online || inputBusy} onClick={() => download(p.id)}>Download</button>}</div>)}</div>
           <h3 className="modal-subheading">Speak your own words</h3>
-          <p className="muted">Choose a speech pack below. Recommended mode automatically uses Fast speech for Mandarin and English, and Enhanced speech for Spanish. Tap Speak, then Translate & play when finished. Audio stays on this device and is discarded after use.</p>
+          <p className="muted">Choose a speech pack below. Fast speech is used for Mandarin and English. The compact pack is preferred for faster Spanish turns. Tap Speak, then Translate & play when finished. Audio stays on this device and is discarded after use.</p>
           <div className="pack-list voice-pack-list">
             {voicePacks.map(p => <div className="pack" key={p.id}>
               <div>
@@ -1694,6 +1325,7 @@ function App() {
               </div>
             ))}
           </div>
+          </details>
           {progress && (
             <div className="download-progress" role="status">
               <div>
@@ -1883,9 +1515,7 @@ function App() {
             <h3>Local data & audio</h3>
             <p>
               Browser data can be removed by your device. Export a backup of
-              important cards. Listen uses only local system voices; if a
-              language voice is missing, use Show card or download a voice in
-              device settings. Speak uses a downloaded SenseVoice or Whisper model on this device. Microphone permission is requested only when you tap Speak. Recordings are kept in memory, never uploaded or saved, and discarded after transcription or cancellation. Both texts stay visible so you can correct any recognition error and translate again.
+              important cards. Spoken output is generated locally with downloaded English, Chinese, or Spanish audio models, then played as an audio file. Download audio in Offline kit; no system voice is required. Speak uses a downloaded SenseVoice or Whisper model on this device. Microphone permission is requested only when you tap Speak. Recordings are kept in memory, never uploaded or saved, and discarded after transcription or cancellation. Both texts stay visible so you can correct any recognition error and translate again.
             </p>
           </div>
           <div className="instruction">
@@ -1894,7 +1524,7 @@ function App() {
               OPUS-MT by the Helsinki-NLP team, converted to ONNX by Xenova.
               Chinese → English uses the upstream CC BY 4.0 model; the other
               three directions use Apache 2.0 models. No model weights were
-              modified. Speech recognition uses SenseVoice Small by Alibaba Group / Tongyi Lab, converted by the sherpa-onnx project (FunASR model license); OpenAI Whisper Small converted by ONNX Community; and Whisper Base converted by Xenova. The compact and enhanced Whisper distributions declare Apache 2.0. Models are downloaded unchanged from pinned Hugging Face revisions.
+              modified. Speech recognition uses SenseVoice Small by Alibaba Group / Tongyi Lab, converted by the sherpa-onnx project (FunASR model license); OpenAI Whisper Small converted by ONNX Community; and Whisper Base converted by Xenova. The compact and enhanced Whisper distributions declare Apache 2.0. Models are downloaded unchanged from pinned Hugging Face revisions. Spoken output uses Piper Amy (English), Piper Davefx (Spanish), and Icefall AISHELL-3 VITS (Chinese). Their model and dataset licenses are separate from the app license.
             </p>
             <p>
               <a
@@ -1914,6 +1544,7 @@ function App() {
               </a>
             </p>
           </div>
+          <p><a href="https://github.com/Jameslovecs/pocket-phrase/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noreferrer">Audio model credits, runtime licenses & source</a></p>
           <div className="about-links">
             <a
               href="https://github.com/Jameslovecs/pocket-phrase"
@@ -1944,7 +1575,7 @@ function App() {
             </button>
           </div>
           <p className="fineprint">
-            Version 1.2 · MIT-licensed app. Translation models retain their
+            Version {APP_VERSION} · MIT-licensed app. Translation models retain their
             original licenses.
           </p>
         </ModalBox>

@@ -3,7 +3,7 @@
 The 114-entry travel phrasebook is not a recognition dictionary. Microphone
 audio is decoded by an acoustic/language model; the resulting text is then
 translated by a separate OPUS-MT model. Expanding the phrasebook cannot correct
-misheard Chinese. Version 1.3 upgrades speech recognition directly.
+misheard Chinese. Version 1.3 upgraded speech recognition; version 1.4 simplifies conversation and replaces system voice output.
 
 | Option | Actual model | Download | Intended use |
 | --- | --- | --- | --- |
@@ -11,11 +11,7 @@ misheard Chinese. Version 1.3 upgrades speech recognition directly.
 | Enhanced Spanish speech | OpenAI Whisper Small, quantized ONNX | 252 MB | Spanish recognition option |
 | Offline voice input | OpenAI Whisper Base, quantized ONNX | 80 MB | Compact alternative retained for existing users and smaller devices |
 
-Recommended mode uses the best available installed option for the selected
-language. SenseVoice is never selected for Spanish. A deliberate compact-model
-choice is respected. The two recommended speech downloads total about 492 MB;
-all four translation directions add about 478 MB. Existing compact downloads
-can be removed separately if storage is tight. Nothing downloads automatically.
+Recommended mode prefers SenseVoice for Mandarin/English and compact Whisper Base for faster Spanish turns. An explicit advanced selection is respected. Whisper Small remains an optional slower Spanish model. The two recommended recognition packs total 319 MB; all translation directions add 478 MB, and the three audio models add 159 MB. The full recommended kit is 956 MB plus 63 MB of app assets (about 972 MiB total). A pair can be prepared with one button; downloads still require an explicit tap.
 
 ## Why not just use the newest model?
 
@@ -64,7 +60,7 @@ latency claim. These clean synthetic samples do not establish accuracy for
 human accents, background noise, names, or every travel situation.
 
 `voice-verification*.json` separately tests the microphone capture pipeline,
-recognition, translation, and real native speech start/end events with the
+recognition, translation, non-silent generated waveforms, and native HTML audio playback with the
 network disabled. The reported Chinese price sentence and manual replay are
 included. Physical iPhone microphone/speaker behavior remains unverified.
 
@@ -74,8 +70,7 @@ Recognition starts preparing after microphone permission is granted, while
 the person records. A completed turn no longer destroys the engine. Engines
 are reused between turns and released after 60 seconds idle or when leaving
 the page. Readiness checks enumerate cache keys rather than reopening every
-large model response. Translation still uses the existing four-beam decoding
-configuration; we did not trade away translation quality by reducing it.
+large model response. Translation uses greedy decoding instead of four beams. In `translation-benchmark.json`, all 18 sample outputs were identical under both settings. This small regression set does not prove equal quality for arbitrary sentences; beam search can differ elsewhere. That report includes cold-start costs and run-order effects, so its overall timing ratio is not an isolated decoding speedup. The app warms a selected translation direction and keeps two recently used directions loaded to avoid repeated loading during replies. It trims leading/trailing quiet recording edges, retaining padding and internal pauses.
 
 Recognition is not guaranteed. Names, amounts, negations, and times should be
 checked in the retained transcript. Correcting text and translating again
@@ -89,3 +84,9 @@ was 4.16 seconds with Whisper Base and 0.89 seconds with SenseVoice Small
 1208, and cruise-boarding question. Homophones such as 邮轮/游轮 and 预订/预定
 still differ. These are recognition-only timings for eight clean synthetic
 clips, excluding translation and spoken output; they are not iPhone timings.
+
+## Offline audio in 1.4
+
+The web app no longer uses SpeechSynthesis. Piper Amy (English), Piper Davefx (Spanish), and Icefall AISHELL-3 VITS low (Chinese) generate real WAV samples with a pinned sherpa-onnx runtime. Output uses the same audio element authorized by the recording-finish/replay tap; the microphone is closed first. Short generated files are retained in memory for replay. The Chinese model is an 8 kHz voice selected for fast synthesis; it sounds less natural than larger voices. Numeric amounts/times are expanded to Chinese characters before the lexicon consumes them. Model sources and licenses are in THIRD_PARTY_NOTICES.md.
+
+The full-capture Spanish Base sample still sometimes substitutes “Tiene” for “Quiero”. That is a recognition error, not a successful exact transcript. The test checks expected topic words, waveform validity, offline execution and completed playback; it is not a semantic-accuracy certification. Users can edit the transcript or select the larger Spanish model. No model is advertised as universally accurate or “the latest dictionary”.

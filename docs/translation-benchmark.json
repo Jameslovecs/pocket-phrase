@@ -1,0 +1,295 @@
+{
+  "date": "2026-12-09T23:31:53.049Z",
+  "browser": "Chrome on macOS",
+  "conditions": "Actual local OPUS-MT inference with network disabled; 4-beam then greedy decoding on each sentence. First direction includes load time; browser timings are not phone timings.",
+  "cases": [
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "这个东西多少钱？",
+      "beams": 4,
+      "output": "How much is this thing?",
+      "ms": 1571.300000011921
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "这个东西多少钱？",
+      "beams": 1,
+      "output": "How much is this thing?",
+      "ms": 136.29999999701977
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "我想要一杯不加冰的水。",
+      "beams": 4,
+      "output": "I want a glass of water that doesn't freeze.",
+      "ms": 202.70000000298023
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "我想要一杯不加冰的水。",
+      "beams": 1,
+      "output": "I want a glass of water that doesn't freeze.",
+      "ms": 199.8999999910593
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "我们的房间在十二楼，房号是一二零八。",
+      "beams": 4,
+      "output": "Our room is on the 12th floor, room number one twenty-eight.",
+      "ms": 266.59999999403954
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "我们的房间在十二楼，房号是一二零八。",
+      "beams": 1,
+      "output": "Our room is on the 12th floor, room number one twenty-eight.",
+      "ms": 257.20000000298023
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "我对花生过敏，请不要放花生。",
+      "beams": 4,
+      "output": "I'm allergic to peanuts. Please don't put peanuts on them.",
+      "ms": 272.6000000089407
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "我对花生过敏，请不要放花生。",
+      "beams": 1,
+      "output": "I'm allergic to peanuts. Please don't put peanuts on them.",
+      "ms": 266.1000000089407
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "这艘邮轮最晚几点登船？",
+      "beams": 4,
+      "output": "What time does this ship board at the latest?",
+      "ms": 157.09999999403954
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "这艘邮轮最晚几点登船？",
+      "beams": 1,
+      "output": "What time does this ship board at the latest?",
+      "ms": 156.59999999403954
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "我需要两张明天去巴塞罗那的车票。",
+      "beams": 4,
+      "output": "I need two tickets to Barcelona tomorrow.",
+      "ms": 131
+    },
+    {
+      "from": "zh",
+      "to": "en",
+      "input": "我需要两张明天去巴塞罗那的车票。",
+      "beams": 1,
+      "output": "I need two tickets to Barcelona tomorrow.",
+      "ms": 130
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "input": "Please do not put ice in my water.",
+      "beams": 4,
+      "output": "请不要在我的水里放冰",
+      "ms": 869.9000000059605
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "input": "Please do not put ice in my water.",
+      "beams": 1,
+      "output": "请不要在我的水里放冰",
+      "ms": 153.80000001192093
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "input": "I am allergic to peanuts. Please do not add peanuts.",
+      "beams": 4,
+      "output": "我对花生过敏,请不要加花生",
+      "ms": 200.8999999910593
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "input": "I am allergic to peanuts. Please do not add peanuts.",
+      "beams": 1,
+      "output": "我对花生过敏,请不要加花生",
+      "ms": 209.40000000596046
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "input": "My room number is 1208.",
+      "beams": 4,
+      "output": "我的房间号码是1208",
+      "ms": 116.69999998807907
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "input": "My room number is 1208.",
+      "beams": 1,
+      "output": "我的房间号码是1208",
+      "ms": 110.6000000089407
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "input": "What time does the last bus leave?",
+      "beams": 4,
+      "output": "最后一班巴士几点出发?",
+      "ms": 140.79999999701977
+    },
+    {
+      "from": "en",
+      "to": "zh",
+      "input": "What time does the last bus leave?",
+      "beams": 1,
+      "output": "最后一班巴士几点出发?",
+      "ms": 149
+    },
+    {
+      "from": "en",
+      "to": "es",
+      "input": "I would like two tickets for tomorrow morning.",
+      "beams": 4,
+      "output": "Me gustaría dos entradas para mañana por la mañana.",
+      "ms": 767.2000000029802
+    },
+    {
+      "from": "en",
+      "to": "es",
+      "input": "I would like two tickets for tomorrow morning.",
+      "beams": 1,
+      "output": "Me gustaría dos entradas para mañana por la mañana.",
+      "ms": 163
+    },
+    {
+      "from": "en",
+      "to": "es",
+      "input": "Could you bring me a coffee without sugar?",
+      "beams": 4,
+      "output": "¿Me traes un café sin azúcar?",
+      "ms": 142.29999999701977
+    },
+    {
+      "from": "en",
+      "to": "es",
+      "input": "Could you bring me a coffee without sugar?",
+      "beams": 1,
+      "output": "¿Me traes un café sin azúcar?",
+      "ms": 141.8999999910593
+    },
+    {
+      "from": "en",
+      "to": "es",
+      "input": "My room key does not work.",
+      "beams": 4,
+      "output": "La llave de mi habitación no funciona.",
+      "ms": 131
+    },
+    {
+      "from": "en",
+      "to": "es",
+      "input": "My room key does not work.",
+      "beams": 1,
+      "output": "La llave de mi habitación no funciona.",
+      "ms": 127.40000000596046
+    },
+    {
+      "from": "es",
+      "to": "en",
+      "input": "No quiero hielo en mi agua, por favor.",
+      "beams": 4,
+      "output": "I don't want ice in my water, please.",
+      "ms": 747.4000000059605
+    },
+    {
+      "from": "es",
+      "to": "en",
+      "input": "No quiero hielo en mi agua, por favor.",
+      "beams": 1,
+      "output": "I don't want ice in my water, please.",
+      "ms": 215.20000000298023
+    },
+    {
+      "from": "es",
+      "to": "en",
+      "input": "Necesito dos billetes para mañana.",
+      "beams": 4,
+      "output": "I need two tickets for tomorrow.",
+      "ms": 116.20000000298023
+    },
+    {
+      "from": "es",
+      "to": "en",
+      "input": "Necesito dos billetes para mañana.",
+      "beams": 1,
+      "output": "I need two tickets for tomorrow.",
+      "ms": 115.29999999701977
+    },
+    {
+      "from": "es",
+      "to": "en",
+      "input": "La llave de mi habitación no funciona.",
+      "beams": 4,
+      "output": "My room key doesn't work.",
+      "ms": 130.5
+    },
+    {
+      "from": "es",
+      "to": "en",
+      "input": "La llave de mi habitación no funciona.",
+      "beams": 1,
+      "output": "My room key doesn't work.",
+      "ms": 129.70000000298023
+    },
+    {
+      "from": "zh",
+      "to": "es",
+      "input": "去机场的巴士在哪里？",
+      "beams": 4,
+      "output": "¿Dónde está el autobús al aeropuerto?",
+      "ms": 1451.7999999970198
+    },
+    {
+      "from": "zh",
+      "to": "es",
+      "input": "去机场的巴士在哪里？",
+      "beams": 1,
+      "output": "¿Dónde está el autobús al aeropuerto?",
+      "ms": 1335.7000000029802
+    },
+    {
+      "from": "es",
+      "to": "zh",
+      "input": "Quiero una botella de agua por favor.",
+      "beams": 4,
+      "output": "我要一瓶水,谢谢",
+      "ms": 1236.5
+    },
+    {
+      "from": "es",
+      "to": "zh",
+      "input": "Quiero una botella de agua por favor.",
+      "beams": 1,
+      "output": "我要一瓶水,谢谢",
+      "ms": 1208.2000000029802
+    }
+  ]
+}

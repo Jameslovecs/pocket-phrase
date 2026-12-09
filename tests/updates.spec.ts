@@ -39,11 +39,12 @@ test('a legacy offline tab reaches the new speaker UI without losing downloads o
     await page.goto(`${origin}/?update=${version}`);
     console.log('Recovery link opened');
     await expect(page.getByText(`Version ${version}`, { exact: true })).toBeVisible({ timeout: 90000 });
-    await expect(page.getByRole('switch', { name: 'Voice output' })).toBeVisible();
     await expect(page.getByLabel('Source language')).toHaveValue('zh');
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('button', { name: 'History', exact: true }).click();
     await expect(page.getByText('Hello', { exact: true })).toBeVisible();
     expect(await page.evaluate(async () => (await (await caches.open('pocket-phrase-models-v1')).match('/models/retention-check'))?.text())).toBe('Existing download stays');
-    await expect(page.getByRole('heading', { name: 'Phrasebook packed.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Offline kit', exact: true })).toHaveAttribute('data-offline-ready', 'true');
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByText(`Version ${version}`, { exact: true })).toBeVisible();

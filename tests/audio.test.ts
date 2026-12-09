@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { hasAudibleSpeech, microphoneError, resampleAudio } from "../src/audio";
+import { hasAudibleSpeech, microphoneError, resampleAudio, trimQuietEdges } from "../src/audio";
 
 describe("microphone audio preparation", () => {
+  it("trims waiting silence without cutting quiet speech or internal pauses", () => {
+    const recording = new Float32Array(16000 * 10);
+    recording.fill(0.005, 32000, 48000);
+    recording.fill(0.005, 64000, 80000);
+    const trimmed = trimQuietEdges(recording);
+    expect(trimmed.length).toBe(3 * 16000 + 8000);
+    expect(trimmed[3200]).toBeCloseTo(0.005);
+    expect(trimmed[3200 + 2 * 16000]).toBeCloseTo(0.005);
+    expect(hasAudibleSpeech(trimmed)).toBe(true);
+    expect(trimQuietEdges(new Float32Array(16000))).toHaveLength(0);
+  });
   it("normalizes real device rates to a 16 kHz mono waveform without changing duration", () => {
     for (const rate of [16000, 44100, 48000]) {
       const input = Float32Array.from({ length: rate * 2 }, (_, i) => 0.2 * Math.sin(2 * Math.PI * 440 * i / rate));

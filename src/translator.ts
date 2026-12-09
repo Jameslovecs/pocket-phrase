@@ -12,6 +12,16 @@ export function stopTranslation() {
   rejectActive = undefined;
   reject?.(new Error("Translation stopped."));
 }
+function engine() {
+  clearTimeout(idleTimer);
+  if (!worker) worker = new Worker(new URL("./translator.worker.ts", import.meta.url), { type: "module" });
+  return worker;
+}
+export function warmTranslation(from: Lang, to: Lang) {
+  if (rejectActive) return;
+  engine().postMessage({ type: "prepare", id: 0, from, to });
+  idleTimer = setTimeout(stopTranslation, 120000);
+}
 export function translate(
   text: string,
   from: Lang,
@@ -20,10 +30,7 @@ export function translate(
 ): Promise<string> {
   clearTimeout(idleTimer);
   if (rejectActive) stopTranslation();
-  if (!worker)
-    worker = new Worker(new URL("./translator.worker.ts", import.meta.url), {
-      type: "module",
-    });
+  engine();
   const id = ++sequence;
   return new Promise((resolve, reject) => {
     rejectActive = reject;

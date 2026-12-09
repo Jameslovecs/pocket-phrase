@@ -85,9 +85,9 @@ export function VoiceInput({ lang, installed, packId, checking, disabled, active
       if (job.current !== id) return;
       updatePhase("translating"); setMessage("Translating your words on this device…");
       const translated = await callbacks.current.onTranslate(transcript, signal);
-      if (job.current === id) setMessage(translated ? "Translation ready. Both texts are kept in Recent conversations." : "Your recognized words are kept below.");
+      if (job.current === id) setMessage(translated ? "" : "Your recognized words are kept above.");
     } catch (e) {
-      if (job.current === id) { setError(microphoneError(e)); setMessage(""); }
+      if (job.current === id) { callbacks.current.onCancel(); setError(microphoneError(e)); setMessage(""); }
     } finally {
       if (job.current === id) { operation.current = null; updatePhase("idle"); }
     }
@@ -112,7 +112,7 @@ export function VoiceInput({ lang, installed, packId, checking, disabled, active
       if (job.current !== id) return;
       if (packId) warmTranscription(packId);
       updatePhase("recording");
-      setMessage(`Speak in ${language}, then tap ${finishLabel}. One tap finishes this turn.`);
+      setMessage("Listening…");
     } catch (e) {
       if (job.current !== id) return;
       recorder.current = null; operation.current = null;

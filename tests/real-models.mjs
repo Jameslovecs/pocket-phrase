@@ -39,9 +39,10 @@ try {
   });
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Phrasebook packed." }),
-  ).toBeVisible({ timeout: 120000 });
+    page.getByRole("button", { name: "Offline kit", exact: true }),
+  ).toHaveAttribute("data-offline-ready", "true", { timeout: 120000 });
   await page.getByRole("button", { name: "Offline kit", exact: true }).click();
+  await page.getByText("Manage individual downloads", { exact: true }).click();
   for (const label of [
     "English to Spanish",
     "Spanish to English",
@@ -76,21 +77,15 @@ try {
     }
   }
   await page.getByRole("button", { name: "Close dialog" }).click();
-  if (
-    await page
-      .getByRole("button", { name: "Clear history", exact: true })
-      .count()
-  ) {
-    page.once("dialog", (d) => d.accept());
-    await page
-      .getByRole("button", { name: "Clear history", exact: true })
-      .click();
-  }
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('pocket-phrase-v1'));
+    data.history = []; data.cards = []; localStorage.setItem('pocket-phrase-v1', JSON.stringify(data));
+  });
   // Disable the network and start a fresh page to discard the inference worker and page memory.
   await context.setOffline(true);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Words that travel with you." }),
+    page.getByLabel("Text to translate"),
   ).toBeVisible();
   const cases = [
     [
@@ -110,10 +105,6 @@ try {
     await page.getByLabel("Target language").selectOption(to);
     await page.getByLabel("Text to translate").fill(text);
     const begin = Date.now();
-    await page
-      .getByRole("region", { name: "Translator", exact: true })
-      .getByRole("button", { name: "Translate", exact: true })
-      .click();
     await expect(page.locator(".translated-text")).toBeVisible({
       timeout: 120000,
     });
@@ -127,7 +118,7 @@ try {
     expect(translation).not.toMatch(/(.{3,})\s*\1\s*\1/);
     await expect(
       page.getByText("On-device translation", { exact: true }),
-    ).toBeVisible();
+    ).toHaveText("On-device translation");
   }
   await mkdir("docs", { recursive: true });
   await writeFile(

@@ -15,3 +15,12 @@ See `/licenses/Emscripten-LICENSE.txt` for the Emscripten runtime license.
 
 The runtime loads no model or third-party URL. No speech data is uploaded.
 The SenseVoice model is separate, pinned, and downloaded only by user action.
+
+The general-purpose upstream npm WASM also contains linked eSpeak NG code,
+although this worker uses only recognition. That component is
+GPL-3.0-or-later; see `/licenses/espeak-ng-GPL-3.0.txt`. The combined runtime
+is not described as Apache-only. Corresponding source is freely available at
+https://github.com/k2-fsa/sherpa-onnx/archive/refs/tags/v2.0.4.tar.gz ; pinned
+dependency sources and compiler/build settings are recorded in that source's
+`cmake/` directory and `build-wasm-simd-nodejs.sh`. Browser modifications are
+fully reproduced by this repository's vendoring script.

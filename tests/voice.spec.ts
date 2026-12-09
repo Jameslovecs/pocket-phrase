@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { voicePack } from "../src/packs";
+import { voicePack, outputPacks, packs, packFiles } from "../src/packs";
 
 // These isolate UI/permission/cleanup paths. Model-state markers are test-only;
 // real-voice.mjs separately downloads and exercises the actual speech model offline.
@@ -46,6 +46,7 @@ test("voice setup is explicit and download errors keep text usable", async ({ pa
   await page.route("https://huggingface.co/**", route => route.fulfill({ status: 503, body: "Unavailable" }));
   await page.goto("/");
   await page.getByRole("button", { name: "Speak in English", exact: true }).click();
+  await page.getByText("Manage individual downloads", { exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("Speak your own words");
   await page.getByRole("button", { name: "Download Offline voice input", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Download failed");
@@ -73,9 +74,8 @@ test("cancel and navigation release the microphone without losing a draft", asyn
   await expect(page.getByLabel("Text to translate")).toHaveValue("My room is 305.");
   await page.getByRole("button", { name: "Speak in English", exact: true }).click();
   await expect(page.getByRole("button", { name: "Translate & play" })).toBeVisible();
-  await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("button", { name: "Phrasebook", exact: true }).isVisible().then(async visible => {
-    await page.getByRole("navigation", { name: visible ? "Mobile navigation" : "Main navigation" }).getByRole("button", { name: "Phrasebook", exact: true }).click();
-  });
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Phrasebook", exact: true }).click();
   await microphoneStopped(page);
 });
 test("silence is rejected before inference and all microphone tracks stop", async ({ page }) => {
@@ -84,6 +84,7 @@ test("silence is rejected before inference and all microphone tracks stop", asyn
   await expect(page.locator(".voice-time")).toContainText("1 /", { timeout: 10000 });
   await page.getByRole("button", { name: "Translate & play" }).click();
   await expect(page.locator(".voice-message")).toContainText("No clear speech");
+  expect(await page.evaluate(() => [...document.querySelectorAll('audio[data-pocket-output]')].every(a => (a as HTMLAudioElement).paused))).toBe(true);
   await microphoneStopped(page);
   await expect(page.getByLabel("Text to translate")).toHaveValue("");
   await expect(page.getByLabel("Text to translate")).toBeEnabled();
@@ -109,82 +110,78 @@ test("the recording time limit stops capture automatically", async ({ page }) =>
   await expect(page.locator(".voice-message")).toContainText("No clear speech");
 });
 
-// These tests isolate the conversation UI. ASR is stubbed here; test:voice uses
-// the real model. Speech events are simulated so Linux CI needs no OS speakers.
-async function outputDevice(page: Page, missing = false, blocked = false) {
-  await page.addInitScript(({ missing, blocked }) => {
-    const w = window as any;
-    w.__spoken = []; w.__speechBlocked = blocked;
-    const voices = [
-      { name: "Local English", voiceURI: "local-en", lang: "en-US", localService: true },
-      { name: "Local Spanish", voiceURI: "local-es", lang: "es-ES", localService: true },
-      { name: "Local Mexican", voiceURI: "local-mx", lang: "es-MX", localService: true },
-      { name: "Remote Spanish", voiceURI: "remote-es", lang: "es-ES", localService: false },
-    ];
-    const speech = Object.assign(new EventTarget(), {
-      getVoices: () => w.__voiceListOverride ?? (missing ? voices.filter(v => v.lang === "en-US" || !v.localService) : voices),
-      cancel: () => {},
-      speak: (u: any) => {
-        if (!u.text) return;
-        if (w.__speechBlocked) { setTimeout(() => u.onerror?.({ error: "not-allowed" }), 20); return; }
-        w.__spoken.push({ text: u.text, lang: u.lang, local: u.voice.localService, rate: u.rate, micStopped: (w.__streams || []).every((s: MediaStream) => s.getTracks().every(t => t.readyState === "ended")) });
-        setTimeout(() => u.onstart?.(), 20); setTimeout(() => u.onend?.(), 100);
-      },
-    });
-    Object.defineProperty(window, "speechSynthesis", { value: speech });
-    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: class { text: string; constructor(text: string) { this.text = text; } } });
-  }, { missing, blocked });
+// These isolate UI state and permission failures. Real waveform generation and
+// native playback are separately exercised by real-voice.mjs with network off.
+async function outputDevice(page: Page, blocked = false, delay = 40) {
+  await page.addInitScript(blocked => {
+    const w = window as any; w.__spoken = []; w.__speechBlocked = blocked;
+    speechSynthesis.speak = () => { throw Error("Must use generated audio"); };
+    HTMLMediaElement.prototype.play = function () {
+      if (!this.dataset.text) return Promise.resolve();
+      if (w.__speechBlocked) return Promise.reject(new DOMException("Blocked", "NotAllowedError"));
+      const audio = this;
+      w.__spoken.push({ text: this.dataset.text, lang: this.dataset.language, volume: this.volume, micStopped: (w.__streams || []).every((s: MediaStream) => s.getTracks().every(t => t.readyState === "ended")) });
+      setTimeout(() => { audio.dispatchEvent(new Event("playing")); }, 10);
+      setTimeout(() => { Object.defineProperty(audio, "currentTime", { configurable: true, value: 1 }); audio.dispatchEvent(new Event("timeupdate")); audio.dispatchEvent(new Event("ended")); }, 60);
+      return Promise.resolve();
+    };
+  }, blocked);
+  await page.route('**/audio/tts-worker.js', route => route.fulfill({ contentType: 'text/javascript', body: `self.onmessage = ({data}) => { if (data.type === 'prepare') return; setTimeout(() => { const samples = Float32Array.from({length: 16000}, (_, i) => .1 * Math.sin(i)); self.postMessage({ id: data.id, type: 'audio', samples, sampleRate: 16000 }); }, ${delay}); };` }));
 }
-async function conversation(page: Page, delay = 40) {
+async function conversation(page: Page, delay = 40, audioInstalled = true) {
   await fakeMicrophone(page, false, true);
   await page.route(/\/assets\/voice\.worker-[^/]+\.js/, route => route.fulfill({ contentType: "text/javascript", body: `self.onmessage = ({ data }) => { if (data.type === "prepare") { self.postMessage({ id: data.id, type: "ready" }); return; } setTimeout(() => self.postMessage({ id: data.id, type: "result", text: "Where is the restroom?" }), ${delay}); };` }));
   await ready(page);
+  if (audioInstalled) {
+    await page.evaluate(async packs => {
+      const cache = await caches.open('pocket-phrase-models-v1');
+      for (const pack of packs) for (const file of pack.files) await cache.put(`${location.origin}/models/${pack.id}/${pack.revision}/${file.name}`, new Response('Test marker'));
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, outputPacks);
+  }
 }
 async function recordTurn(page: Page, label = "Translate & play") {
   await page.getByRole("button", { name: "Speak in English", exact: true }).click();
   await expect(page.locator(".voice-time")).toContainText("1 /", { timeout: 10000 });
   await page.getByRole("button", { name: label, exact: true }).click();
 }
-test("one finish tap translates, speaks the target language, retains text, and replays", async ({ page }) => {
+async function settings(page: Page) { await page.getByRole('button', { name: 'Translation settings' }).click(); }
+test("one finish tap translates, plays local audio, retains text, and replays", async ({ page }) => {
   await outputDevice(page); await conversation(page);
   await page.getByLabel("Text to translate").fill("An older turn must not be appended.");
   await recordTurn(page);
   await expect(page.locator(".translated-text")).toHaveText("¿Dónde está el baño?");
   await expect(page.getByLabel("Text to translate")).toHaveValue("Where is the restroom?");
-  await expect.poll(() => page.evaluate(() => (window as any).__spoken)).toEqual([{ text: "¿Dónde está el baño?", lang: "es-ES", local: true, rate: 0.9, micStopped: true }]);
+  await expect.poll(() => page.evaluate(() => (window as any).__spoken)).toEqual([{ text: "¿Dónde está el baño?", lang: "es", volume: 1, micStopped: true }]);
   await expect(page.getByRole("button", { name: "Play translation", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Play translation", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__spoken.length)).toBe(2);
   await microphoneStopped(page);
   await page.getByRole("button", { name: "Save translation", exact: true }).click();
   await expect(page.getByRole("button", { name: "Unsave translation", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Recent conversations" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  await expect(page.getByText('¿Dónde está el baño?', { exact: true })).toBeVisible();
 });
 test("voice output can be disabled and replay still works without losing text", async ({ page }) => {
   await outputDevice(page); await conversation(page);
-  await page.getByRole("switch", { name: "Voice output" }).uncheck();
+  await settings(page); await page.getByRole("switch", { name: "Voice output" }).uncheck();
+  await page.getByRole('button', { name: 'Close dialog' }).click();
   await recordTurn(page, "Translate recording");
   await expect(page.locator(".translated-text")).toHaveText("¿Dónde está el baño?");
   expect(await page.evaluate(() => (window as any).__spoken)).toEqual([]);
   await page.getByRole("button", { name: "Play translation", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__spoken.length)).toBe(1);
-  await page.reload();
+  await page.reload(); await settings(page);
   await expect(page.getByRole("switch", { name: "Voice output" })).not.toBeChecked();
 });
-test("local voice and speed preferences persist and remote voices stay excluded", async ({ page }) => {
-  await outputDevice(page); await page.goto("/");
-  await page.getByText("Voice & speed", { exact: false }).first().click();
-  await expect(page.getByLabel("Output voice").locator("option")).toHaveCount(3);
-  await page.getByLabel("Output voice").selectOption("local-mx");
-  await page.getByLabel("Slower speech", { exact: true }).first().check();
-  await page.getByRole("button", { name: "Test voice", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__spoken.at(-1)?.lang)).toBe("es-MX");
-  expect(await page.evaluate(() => (window as any).__spoken.at(-1).rate)).toBe(0.72);
-  await page.reload();
-  await page.getByText("Voice & speed", { exact: false }).first().click();
-  await expect(page.getByLabel("Output voice")).toHaveValue("local-mx");
-  await expect(page.getByLabel("Slower speech", { exact: true }).first()).toBeChecked();
+test("slower playback persists in the simplified settings", async ({ page }) => {
+  await outputDevice(page); await conversation(page); await settings(page);
+  await page.getByLabel("Slower audio", { exact: true }).check();
+  await page.getByRole('button', { name: 'Test Spanish audio', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as any).__spoken.at(-1)?.lang)).toBe('es');
+  await page.reload(); await settings(page);
+  await expect(page.getByLabel("Slower audio", { exact: true })).toBeChecked();
 });
 test("cancel during recognition cannot publish or speak a late result", async ({ page }) => {
   await outputDevice(page); await conversation(page, 2500);
@@ -198,28 +195,53 @@ test("cancel during recognition cannot publish or speak a late result", async ({
   await expect(page.locator(".translated-text")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__spoken)).toEqual([]);
 });
-test("missing local voices retain text and explain setup", async ({ page }) => {
-  await outputDevice(page, true); await conversation(page); await recordTurn(page);
+test("missing audio download keeps translation and opens setup on replay", async ({ page }) => {
+  await conversation(page, 40, false); await recordTurn(page);
   await expect(page.locator(".translated-text")).toHaveText("¿Dónde está el baño?");
-  await expect(page.locator(".audio-notice")).toContainText("No offline Spanish voice");
-  expect(await page.evaluate(() => (window as any).__spoken)).toEqual([]);
+  await expect(page.locator(".audio-status")).toContainText("Download this audio language");
+  await page.getByRole('button', { name: 'Play translation', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Prepare both sides');
 });
 test("blocked autoplay offers an immediate replay with the retained translation", async ({ page }) => {
-  await outputDevice(page, false, true); await conversation(page); await recordTurn(page);
-  await expect(page.locator(".audio-notice")).toContainText("Tap Play translation");
+  await outputDevice(page, true); await conversation(page); await recordTurn(page);
+  await expect(page.locator(".audio-status")).toContainText("Tap the speaker");
   await page.evaluate(() => { (window as any).__speechBlocked = false; });
   await page.getByRole("button", { name: "Play translation", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).__spoken.length)).toBe(1);
 });
-test("newly installed voices become available without reloading the conversation", async ({ page }) => {
-  await outputDevice(page, true); await page.goto("/");
-  await page.locator(".voice-options summary").click();
-  await expect(page.getByRole("button", { name: "Test voice", exact: true })).toBeDisabled();
-  await page.evaluate(() => {
-    (window as any).__voiceListOverride = [{ name: "Installed Spanish", voiceURI: "new-es", lang: "es-ES", localService: true }];
-    speechSynthesis.dispatchEvent(new Event("voiceschanged"));
-  });
-  await expect(page.getByRole("button", { name: "Test voice", exact: true })).toBeEnabled();
-  await page.getByRole("button", { name: "Test voice", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window as any).__spoken.at(-1)?.lang)).toBe("es-ES");
+test("leaving during audio generation prevents late playback", async ({ page }) => {
+  await outputDevice(page, false, 2500); await conversation(page); await recordTurn(page);
+  await expect(page.locator('.audio-status')).toContainText('Preparing audio');
+  await settings(page);
+  await page.waitForTimeout(3000);
+  expect(await page.evaluate(() => (window as any).__spoken)).toEqual([]);
+});
+test("typing translates automatically once and primary controls fit the screen", async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Text to translate').fill('Where is the restroom?');
+  await expect(page.locator('.translated-text')).toHaveText('¿Dónde está el baño?');
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pocket-phrase-v1')!).history.length)).toBe(1);
+  const box = await page.getByRole('button', { name: 'Speak in English', exact: true }).boundingBox();
+  expect(box!.y + box!.height).toBeLessThan(page.viewportSize()!.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('typing stays editable during inference and cancels the obsolete translation', async ({ page }) => {
+  await page.route(/\/assets\/translator\.worker-[^/]+\.js/, route => route.fulfill({ contentType: 'text/javascript', body: `self.onmessage = ({data}) => { if (data.type === 'prepare') return; setTimeout(() => self.postMessage({ id: data.id, type: 'result', text: 'Translated: ' + data.text }), 1800); };` }));
+  await page.goto('/');
+  await page.evaluate(async items => {
+    const cache = await caches.open('pocket-phrase-models-v1');
+    for (const item of items) for (const file of item.files) await cache.put('/models/' + item.id + '/' + item.revision + '/' + file.name, new Response('Test marker'));
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, packs.map(p => ({ id: p.id, revision: p.revision, files: packFiles(p) })));
+  const input = page.getByLabel('Text to translate');
+  await input.fill('Meet at the old bridge.');
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+  await expect(input).toBeEnabled();
+  await input.fill('Meet at the new bridge.');
+  await expect(page.locator('.translated-text')).toHaveText('Translated: Meet at the new bridge.');
+  const history = await page.evaluate(() => JSON.parse(localStorage.getItem('pocket-phrase-v1')!).history);
+  expect(history).toHaveLength(1);
+  expect(history[0].original).toBe('Meet at the new bridge.');
 });

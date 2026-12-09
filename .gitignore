@@ -15,3 +15,6 @@ test-results/
 *.tar
 
 docs/web-*.png
+
+# Public pronunciation data is part of the reproducible offline audio runtime.
+!public/runtime/tts/espeak-ng-data.tar.gz

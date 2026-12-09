@@ -6,16 +6,12 @@ test("a useful first conversation has a readable result", async ({
   await page
     .getByLabel("Text to translate")
     .fill("Could I have a glass of water, please?");
-  await page
-    .getByRole("region", { name: "Translator", exact: true })
-    .getByRole("button", { name: "Translate", exact: true })
-    .click();
   await expect(page.locator(".translated-text")).toHaveText(
     "¿Me puede dar un vaso de agua, por favor?",
   );
   await expect(
-    page.getByRole("heading", { name: "Phrasebook packed." }),
-  ).toBeVisible({ timeout: 90000 });
+    page.getByRole("button", { name: "Offline kit", exact: true }),
+  ).toHaveAttribute("data-offline-ready", "true", { timeout: 90000 });
   if (testInfo.project.name === "desktop")
     await page.screenshot({ path: "docs/desktop-product.png", fullPage: true });
   if (testInfo.project.name === "mobile")

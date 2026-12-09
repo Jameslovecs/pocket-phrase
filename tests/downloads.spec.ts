@@ -13,6 +13,7 @@ test("failed downloads, incomplete cache cleanup, and normal phrase flow", async
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Offline kit", exact: true }).click();
+  await page.getByText("Manage individual downloads", { exact: true }).click();
   await page
     .getByRole("button", { name: "Download English to Spanish", exact: true })
     .click();
@@ -29,7 +30,7 @@ test("failed downloads, incomplete cache cleanup, and normal phrase flow", async
     .click();
   await expect(page.getByRole("status")).toContainText("removed");
   await page.getByRole("button", { name: "Close dialog" }).click();
-  await page.locator(".quick-phrase").first().click();
+  await page.getByLabel("Text to translate").fill("Where is the restroom?");
   await expect(page.locator(".translated-text")).toContainText("baño");
 });
 test("an in-flight language download can be paused", async ({ page }) => {
@@ -48,6 +49,7 @@ test("an in-flight language download can be paused", async ({ page }) => {
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Offline kit", exact: true }).click();
+  await page.getByText("Manage individual downloads", { exact: true }).click();
   await page
     .getByRole("button", { name: "Download English to Spanish", exact: true })
     .click();

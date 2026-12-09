@@ -7,9 +7,11 @@ describe('offline recognition selection and readiness', () => {
     const all = [voicePack.id, senseVoicePack.id, accurateVoicePack.id];
     expect(chooseInputPack('zh', all)?.id).toBe(senseVoicePack.id);
     expect(chooseInputPack('en', all)?.id).toBe(senseVoicePack.id);
-    expect(chooseInputPack('es', all)?.id).toBe(accurateVoicePack.id);
+    expect(chooseInputPack('es', all)?.id).toBe(voicePack.id);
     expect(chooseInputPack('es', [senseVoicePack.id])).toBeUndefined();
-    expect(chooseInputPack('es', all, senseVoicePack.id)?.id).toBe(accurateVoicePack.id);
+    expect(chooseInputPack('es', [accurateVoicePack.id])?.id).toBe(accurateVoicePack.id);
+    expect(chooseInputPack('es', all, accurateVoicePack.id)?.id).toBe(accurateVoicePack.id);
+    expect(chooseInputPack('es', all, senseVoicePack.id)?.id).toBe(voicePack.id);
     expect(chooseInputPack('zh', all, voicePack.id)?.id).toBe(voicePack.id);
     expect(chooseInputPack('zh', [voicePack.id])?.id).toBe(voicePack.id);
   });
