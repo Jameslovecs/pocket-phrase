@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-09T21:37:08.249Z",
+  "date": "2026-12-09T22:29:21.872Z",
   "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
   "browser": "Chrome",
   "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Native browser speech synthesis start/end events verified, speaker audibility not measured.",
@@ -10,8 +10,8 @@
       "lang": "en",
       "target": "zh",
       "spoken": "Could you bring me a bottle of water please?",
-      "transcript": "Could you bring me a bottle of water please?",
-      "secondsAfterRecording": 4.87,
+      "transcript": "Could you bring me a bottle of water, please?",
+      "secondsAfterRecording": 0.984,
       "offline": true,
       "translation": "能给我拿瓶水吗?",
       "voiceOutput": {
@@ -21,16 +21,18 @@
         "voice": "Eddy (Chinese (China mainland))",
         "started": true,
         "ended": true,
+        "startedAt": 1796855288470,
         "error": null
       },
-      "secondsUntilAudioComplete": 8.141
+      "secondsUntilAudioComplete": 5.367,
+      "secondsUntilAudioStarted": 3.084
     },
     {
       "lang": "en",
       "target": "es",
       "spoken": "Could you bring me a bottle of water please?",
-      "transcript": "Could you bring me a bottle of water please?",
-      "secondsAfterRecording": 4.914,
+      "transcript": "Could you bring me a bottle of water, please?",
+      "secondsAfterRecording": 0.855,
       "offline": true,
       "translation": "¿Me traes una botella de agua, por favor?",
       "voiceOutput": {
@@ -40,54 +42,60 @@
         "voice": "Eddy (Spanish (Spain))",
         "started": true,
         "ended": true,
+        "startedAt": 1796855295437,
         "error": null
       },
-      "secondsUntilAudioComplete": 8.77
+      "secondsUntilAudioComplete": 4.781,
+      "secondsUntilAudioStarted": 1.824
     },
     {
       "lang": "zh",
       "target": "en",
       "spoken": "请问，去机场的巴士在哪里？",
-      "transcript": "請問,據機場的巴士在哪裡?",
-      "secondsAfterRecording": 4.88,
+      "transcript": "请问去机场的巴士在哪里？",
+      "secondsAfterRecording": 1.34,
       "offline": true,
-      "translation": "Excuse me, where's the bus from the airport?",
+      "translation": "Where's the bus to the airport?",
       "voiceOutput": {
-        "text": "Excuse me, where's the bus from the airport?",
+        "text": "Where's the bus to the airport?",
         "language": "en-US",
         "local": true,
         "voice": "Samantha",
         "started": true,
         "ended": true,
+        "startedAt": 1796855304225,
         "error": null
       },
-      "secondsUntilAudioComplete": 10.289
+      "secondsUntilAudioComplete": 4.91,
+      "secondsUntilAudioStarted": 2.228
     },
     {
       "lang": "zh",
       "target": "es",
       "spoken": "请问，去机场的巴士在哪里？",
-      "transcript": "請問,據機場的巴士在哪裡?",
-      "secondsAfterRecording": 5.411,
+      "transcript": "请问去机场的巴士在哪里？",
+      "secondsAfterRecording": 1.336,
       "offline": true,
-      "translation": "Disculpe, ¿dónde está el autobús del aeropuerto?",
+      "translation": "¿Dónde está el autobús al aeropuerto?",
       "voiceOutput": {
-        "text": "Disculpe, ¿dónde está el autobús del aeropuerto?",
+        "text": "¿Dónde está el autobús al aeropuerto?",
         "language": "es-ES",
         "local": true,
         "voice": "Eddy (Spanish (Spain))",
         "started": true,
         "ended": true,
+        "startedAt": 1796855312809,
         "error": null
       },
-      "secondsUntilAudioComplete": 11.142
+      "secondsUntilAudioComplete": 4.918,
+      "secondsUntilAudioStarted": 2.279
     },
     {
       "lang": "es",
       "target": "en",
       "spoken": "Quiero una botella de agua por favor.",
-      "transcript": "Quiero una botella de agua por favor",
-      "secondsAfterRecording": 4.875,
+      "transcript": "Quiero una botella de agua por favor.",
+      "secondsAfterRecording": 14.043,
       "offline": true,
       "translation": "I want a bottle of water please.",
       "voiceOutput": {
@@ -97,16 +105,18 @@
         "voice": "Samantha",
         "started": true,
         "ended": true,
+        "startedAt": 1796855334016,
         "error": null
       },
-      "secondsUntilAudioComplete": 8.54
+      "secondsUntilAudioComplete": 18.06,
+      "secondsUntilAudioStarted": 15.578
     },
     {
       "lang": "es",
       "target": "zh",
       "spoken": "Quiero una botella de agua por favor.",
-      "transcript": "Quiero una botella de agua por favor",
-      "secondsAfterRecording": 5.996,
+      "transcript": "Quiero una botella de agua por favor.",
+      "secondsAfterRecording": 11.47,
       "offline": true,
       "translation": "我要一瓶水,谢谢",
       "voiceOutput": {
@@ -116,11 +126,44 @@
         "voice": "Eddy (Chinese (China mainland))",
         "started": true,
         "ended": true,
+        "startedAt": 1796855351694,
         "error": null
       },
-      "secondsUntilAudioComplete": 11.759
+      "secondsUntilAudioComplete": 15.274,
+      "secondsUntilAudioStarted": 12.546
+    },
+    {
+      "lang": "zh",
+      "target": "en",
+      "spoken": "这个东西多少钱？",
+      "transcript": "这个东西多少钱？",
+      "secondsAfterRecording": 0.858,
+      "offline": true,
+      "translation": "How much is this thing?",
+      "voiceOutput": {
+        "text": "How much is this thing?",
+        "language": "en-US",
+        "local": true,
+        "voice": "Samantha",
+        "started": true,
+        "ended": true,
+        "startedAt": 1796855358419,
+        "error": null
+      },
+      "secondsUntilAudioComplete": 3.156,
+      "secondsUntilAudioStarted": 1.505,
+      "manualReplay": {
+        "text": "How much is this thing?",
+        "language": "en-US",
+        "local": true,
+        "voice": "Samantha",
+        "started": true,
+        "ended": true,
+        "startedAt": 1796855360144,
+        "error": null
+      }
     }
   ],
-  "applicationCommit": "7dad442e5eeba40599c2c37e03cc9a9baca5f5b0",
-  "siteVersion": 5
+  "applicationCommit": "4a29378f097b22e2e6d469bbbba5e19241f480ce",
+  "sitesVersion": 6
 }

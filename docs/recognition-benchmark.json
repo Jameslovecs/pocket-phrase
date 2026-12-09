@@ -324,5 +324,11 @@
       "loadMs": 2436.2000000029802,
       "offline": true
     }
-  ]
+  ],
+  "speechRuntime": "sherpa-onnx 2.0.4 for SenseVoice; Transformers.js 3.8.1 for Whisper",
+  "modelRevisions": {
+    "voice": "64da57285918e20ea79ea5c88eed7197933abaa8",
+    "voice-zh-en": "2365baeacb507f821a0c8120fcee3d484dba7a07",
+    "voice-accurate": "36050c46d777d46dc4b5f43f6d90574fc38f8732"
+  }
 }

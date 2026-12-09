@@ -2,6 +2,39 @@
 
 Verified on 2026-12-09. These results describe this build and test environment, not every device.
 
+## Current release: 1.3.0
+
+The public HTTPS deployment is Site version **6**, application commit
+`4a29378f097b22e2e6d469bbbba5e19241f480ce`.
+
+- **22 unit tests** passed. **72 browser product checks** passed locally and in
+  the clean Linux [web CI job](https://github.com/Jameslovecs/pocket-phrase/actions/runs/48419966179/job/148718227408).
+- **14 real offline speech flows** passed on the public site: seven each in
+  Chrome and WebKit, including all six language directions and the exact
+  reported Chinese price question. Each recognized the supplied synthetic
+  recording, ran the actual translation model, and completed native local
+  speech start/end events. Manual replay also completed in both browsers.
+  See [Chrome results](voice-verification.json) and
+  [WebKit results](voice-verification-webkit.json).
+- The price question reached the native speech-start event in **1.51 seconds
+  in Chrome** and **4.91 seconds in WebKit** on the development Mac, measured
+  from the finish-recording tap. These are not physical iPhone timings or
+  measurements of sound coming from a speaker.
+- The [32-run recognition comparison](recognition-benchmark.json) records
+  every transcript for 16 clean synthetic clips. Median warm Mandarin
+  recognition was **4.16 seconds with Base versus 0.89 seconds with
+  SenseVoice**, excluding model preparation, translation, and output.
+- The [public recovery-link check](update-verification.json) upgraded a
+  profile previously controlled by the real live 1.2.0 service worker.
+  Local migration tests additionally verify model/history preservation and
+  a fresh offline reload in three browser configurations.
+
+The native source is identical to the previously successful 1.2.0 native
+build. The 1.3.0 native CI job was still queued for a GitHub runner when these
+web results were recorded. Physical iPhone microphone/speaker testing,
+real-human accent/noise evaluation, and native distribution remain unfinished.
+
+
 ## Conversation audio update (1.2.0)
 
 The recording finish button now runs speech recognition, translation, and target-language output without another Translate or Play tap. Voice output is enabled by default and may be disabled; transcripts and translated text remain in recent history.
