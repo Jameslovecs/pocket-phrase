@@ -25,3 +25,7 @@ Attribution: Jörg Tiedemann and Santhosh Thottingal, *OPUS-MT — Building open
 - Native iPhone app: system SwiftUI, Translation, and AVFoundation frameworks under Apple's terms.
 
 The exact dependency tree is recorded in `package-lock.json`. Package license files remain available in each installed package. Development tools are not shipped as application services.
+
+## Offline speech recognition
+
+Voice input downloads the quantized encoder and merged decoder of [Xenova/whisper-base](https://huggingface.co/Xenova/whisper-base), revision `64da57285918e20ea79ea5c88eed7197933abaa8`. This is an ONNX conversion of [OpenAI Whisper base](https://huggingface.co/openai/whisper-base). The model distribution declares Apache 2.0; the upstream [Whisper implementation](https://github.com/openai/whisper) is MIT-licensed. We do not alter or redistribute the model weights in the source archive. The application downloads them unchanged from the pinned revision, uses them on-device, and attributes them in About & privacy.

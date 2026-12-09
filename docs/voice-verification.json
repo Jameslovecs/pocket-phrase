@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-09T20:39:56.728Z",
+  "url": "http://127.0.0.1:4177",
+  "browser": "Chrome",
+  "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking",
+  "network": "Disabled before fresh reload, capture, and inference",
+  "cases": [
+    {
+      "lang": "en",
+      "spoken": "Could you bring me a bottle of water please?",
+      "transcript": "Could you bring me a bottle of water please?",
+      "secondsAfterRecording": 15.901,
+      "offline": true,
+      "translation": "¿Me traes una botella de agua, por favor?"
+    },
+    {
+      "lang": "zh",
+      "spoken": "请问，去机场的巴士在哪里？",
+      "transcript": "請問,去機場的巴士在哪裡?",
+      "secondsAfterRecording": 18.026,
+      "offline": true,
+      "translation": "Where's the bus to the airport?"
+    },
+    {
+      "lang": "es",
+      "spoken": "Quiero una botella de agua por favor.",
+      "transcript": "Tiene una botella de agua por favor",
+      "secondsAfterRecording": 41.064,
+      "offline": true,
+      "translation": "Have a bottle of water please"
+    }
+  ]
+}

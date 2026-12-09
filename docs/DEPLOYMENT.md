@@ -10,9 +10,9 @@ Build using Node 22.18+ and `npm ci && npm run build`. Publish **only `dist/`** 
 - `runtime/*.mjs`: `text/javascript` or `application/javascript`.
 - `manifest.webmanifest`: `application/manifest+json`.
 
-The service worker caches local app resources and the 22 MB inference runtime. Model weights are explicitly downloaded from `https://huggingface.co` and its signed CDN URLs to a separate versioned Cache Storage namespace. No server proxy is needed. Hugging Face CORS must be reachable during download; inference itself does not connect to Hugging Face.
+The service worker caches local app resources, the microphone AudioWorklet, and the inference runtime (about 24 MB total). Model weights are explicitly downloaded from `https://huggingface.co` and its signed CDN URLs to a separate versioned Cache Storage namespace. No server proxy is needed. Hugging Face CORS must be reachable during download; inference itself does not connect to Hugging Face.
 
-The app uses one WASM thread, so cross-origin isolation headers are not required. If you add a CSP, allow same-origin scripts/workers and WASM compilation (`wasm-unsafe-eval`); allow download connections to the Hugging Face CDN. Do not disable the model worker or service worker.
+The app uses one WASM thread, so cross-origin isolation headers are not required. If you add a CSP, allow same-origin scripts/workers and WASM compilation (`wasm-unsafe-eval`); allow download connections to the Hugging Face CDN. Do not disable the model worker, AudioWorklet, or service worker. Microphone input requires HTTPS and a Permissions-Policy that allows microphone access on the app origin; embedded frames must explicitly allow the microphone. No cloud speech endpoint is required.
 
 ## Current public deployment
 

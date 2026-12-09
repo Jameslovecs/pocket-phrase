@@ -10,15 +10,17 @@ This is a working installable web app, with an additional native iPhone source p
 
 1. Open the [live app](https://pocket-phrase.jamesbonds520.chatgpt.site) while online.
 2. Tap a suggested phrase or open **Phrasebook**. All **114 travel phrases** are included in three languages, covering flights, cruises, food, hotels, getting around, everyday conversation, and asking for help.
-3. Select your languages, tap **Show card**, and hold up your screen. **Let them reply** switches the direction so the other person can type.
+3. Select your languages, tap **Show card**, and hold up your screen. **Let them reply** switches the direction so the other person can type or speak.
 4. For your own sentences, open **Offline kit** and download the needed language packs. Each direction is about **120 MB**; a two-way conversation needs both directions. All four packs take about **478 MB**. Chinese ↔ Spanish translates via English.
-5. Wait for **App & phrasebook saved for offline**, then install on your home screen. Open the installed app while online and verify its offline kit. Before departure, enable airplane mode, disable Wi-Fi, reopen the app, and translate a new sentence.
+5. For voice input, download **Offline voice input** in Offline kit (about **80 MB** for all three languages). Choose **I SPEAK**, tap **Speak**, allow the microphone, say one short sentence, then tap **Done**. Review the editable words and tap **Translate**. Recording stops at 20 seconds.
+6. Wait for **App & phrasebook saved for offline**, then install on your home screen. Open the installed app while online and verify its offline kit. Before departure, enable airplane mode, disable Wi-Fi, reopen the app, and translate a new sentence.
 
-The app shell and local inference runtime use about **22 MB uncompressed** in addition to language packs. Downloads are explicit and free; mobile data charges are determined by your connection.
+The app shell and local inference runtime use about **24 MB uncompressed** in addition to language packs. Downloads are explicit and free; mobile data charges are determined by your connection.
 
 ## What you can do
 
 - Translate short sentences entirely on the device after language-pack download.
+- Speak in English, Chinese, or Spanish with a downloaded Whisper base model. Audio is processed locally, never uploaded or saved, and discarded after use. Transcripts are editable; translation still needs its own language packs.
 - Search all 114 bundled phrases in any of the three languages; filter by situation.
 - Show large conversation cards, copy text, and listen using installed local system voices.
 - Bookmark phrases; save translations; revisit the last 50 conversations.
@@ -72,9 +74,19 @@ npm run test:models -- https://pocket-phrase.jamesbonds520.chatgpt.site
 
 These tests disable networking, reload the page to discard the worker, and translate new sentences in all six directions. Reports are stored in `docs/model-verification*.json`. They are functional checks, not a translation-quality benchmark.
 
+To verify real offline microphone-to-text and speech-to-translation (up to ~440 MB for voice and three translation packs):
+
+```sh
+npm run test:voice:fixtures  # macOS system voices; generates local WAV fixtures
+npm run test:voice
+POCKET_BROWSER=webkit npm run test:voice
+```
+
+This feeds known audio through the real capture worklet and real speech model after an offline reload. It does not use a physical microphone. See [verification limits](docs/TESTING.md).
+
 ## Native iPhone app
 
-Open `PocketPhrase.xcodeproj` with Xcode 16 or later. Minimum OS: **iOS 18**. The native app uses **Apple Translation**, with Apple-managed language downloads, instead of the browser's OPUS-MT models. It includes the same 114 phrases, local saved cards, speech, and large-text presentation.
+Open `PocketPhrase.xcodeproj` with Xcode 16 or later. Minimum OS: **iOS 18**. The native app uses **Apple Translation**, with Apple-managed language downloads, instead of the browser's OPUS-MT models. It includes the same 114 phrases, local saved cards, speech playback, microphone input, and large-text presentation. Native voice input uses Apple Speech with `requiresOnDeviceRecognition = true`; it refuses recognition when the selected language does not support on-device processing. It never falls back to cloud recognition. Allow microphone and speech permissions when tapping Speak. Language readiness depends on the iPhone and its installed Apple resources.
 
 ```sh
 npm run sync:ios
@@ -82,7 +94,7 @@ xcodebuild -project PocketPhrase.xcodeproj -scheme PocketPhrase \
   -sdk iphonesimulator -derivedDataPath .build CODE_SIGNING_ALLOWED=NO build
 ```
 
-To install on a physical iPhone, select your Development Team in **Signing & Capabilities**, choose a unique bundle identifier if needed, connect the iPhone, and run. **There is no published App Store or TestFlight binary in this release.** Use the public web app for immediate access. The native app's language download and airplane-mode inference still require physical-device verification.
+To install on a physical iPhone, select your Development Team in **Signing & Capabilities**, choose a unique bundle identifier if needed, connect the iPhone, and run. **There is no published App Store or TestFlight binary in this release.** Use the public web app for immediate access. The native app's language downloads, microphone, speech recognition, and airplane-mode inference still require physical-device verification.
 
 ## Deploy your own copy
 
@@ -96,12 +108,12 @@ The live site uses ChatGPT Sites. `.openai/hosting.json` identifies this deploym
 - Physical iPhone hardware and Android hardware have not been tested. Chrome and WebKit desktop engines have passed real offline inference tests; mobile viewport tests are layout/interaction checks, not mobile-hardware performance claims.
 - Low-memory devices may not load the translation engine. The phrasebook and saved cards remain the dependable fallback.
 - Browser storage can be evicted. Export a backup and test offline before a trip, especially after installing to the home screen or updating your browser.
-- Audio needs a local system voice. The app does not use network voices or include microphone recognition, live simultaneous interpretation, or camera translation.
+- Read-aloud needs a local system voice. Microphone input needs HTTPS, browser microphone permission, the separate voice pack, and enough free memory. It transcribes a completed short recording; live simultaneous interpretation and camera translation are not included. Recognition can mishear words, especially with background noise, accents, or names. Chinese transcription may use simplified or traditional characters; review the editable text.
 - There is no account sync or automatic background download after closing the app.
 - This app cannot call emergency services or replace professional interpretation for critical decisions.
 
 ## Stack and attribution
 
-React, TypeScript, Vite, a custom service worker, Cache Storage, Transformers.js, and ONNX Runtime Web. CPU WebAssembly inference runs in a Web Worker; no WebGPU requirement. The native app uses SwiftUI, Apple Translation, and AVFoundation.
+React, TypeScript, Vite, a custom service worker, Cache Storage, Transformers.js, and ONNX Runtime Web. CPU WebAssembly inference runs in a Web Worker; no WebGPU requirement. The native app uses SwiftUI, Apple Translation, Apple Speech, and AVFoundation.
 
-Application code and authored phrase content: **MIT**. Model weights retain upstream licenses: **CC BY 4.0 for Chinese → English**, **Apache 2.0 for the other three directions**. Models are by Helsinki-NLP/OPUS-MT, converted to ONNX by Xenova. Weights are downloaded unchanged from pinned revisions and are not committed to this repository. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Application code and authored phrase content: **MIT**. Model weights retain upstream licenses: **CC BY 4.0 for Chinese → English**, **Apache 2.0 for the other three directions**. Models are by Helsinki-NLP/OPUS-MT, converted to ONNX by Xenova. Voice input uses the Apache 2.0 Xenova distribution of OpenAI Whisper base. Weights are downloaded unchanged from pinned revisions and are not committed to this repository. See [third-party notices](THIRD_PARTY_NOTICES.md).

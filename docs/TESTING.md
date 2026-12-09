@@ -2,7 +2,32 @@
 
 Verified on 2026-12-09. These results describe this build and test environment, not every device.
 
-## Automated checks
+## Voice update (1.1.0)
+
+The voice update adds a real on-device Whisper base model, not the browser's network-backed SpeechRecognition service. The model and its revision are pinned in `src/packs.ts`.
+
+- **10 unit tests** cover the existing phrase/routing/backup behavior plus microphone sample-rate conversion, silent/short/click-only recording rejection, and actionable permission errors.
+- **45 browser checks** cover the existing product flow plus voice-pack setup/failure, denied permission, preservation of typed drafts, recording cancellation, microphone-track cleanup, navigation, silence, a late permission grant after cancellation, and the automatic 20-second limit.
+- **Actual offline speech recognition** runs in Chrome and WebKit using three synthetic macOS speech fixtures. Only microphone hardware is substituted; the AudioWorklet, sample-rate conversion, model download/cache, real Whisper inference, and resulting translation are exercised. The network is disabled before a fresh page reload and all recording/inference. See `voice-verification*.json` for exact recognized words, translations, and timing.
+- The native iPhone app builds with microphone and speech-recognition usage descriptions. It checks on-device support and requires on-device recognition; it does not fall back to Apple's network recognition.
+
+The small voice model can mishear words, and Chinese results may use traditional characters. These are narrow functional checks with clean synthetic audio, not an accent/noise benchmark. Physical microphone hardware, background interruptions on an iPhone, and native Apple speech downloads still need device validation.
+
+### Reproduce voice checks
+
+```sh
+npm run test:voice:fixtures   # macOS system voices, local files only
+npm run test:voice
+POCKET_BROWSER=webkit npm run test:voice
+# Optional live URL:
+npm run test:voice -- https://pocket-phrase.jamesbonds520.chatgpt.site
+```
+
+The fixtures helper creates mono PCM16 WAV files at 16 kHz in `/tmp/pocket-voice-fixtures`. On other systems, provide `en.wav`, `zh.wav`, and `es.wav` in `POCKET_AUDIO_FIXTURES` with the sentences in `tests/real-voice.mjs`. Test profiles are isolated under `/tmp`; `POCKET_TEST_PROFILE` overrides them. Downloads total up to ~440 MB for the voice pack and three translation directions.
+
+Permission and cancellation tests use synthetic microphone streams, and test-only cache markers to isolate UI logic. Real-model tests use actual downloads and real inference. WebKit UI tests refresh cache status without reloading its ephemeral context; persistent-profile real-model tests explicitly reload offline. Microphone mocks patch the prototype so WebKit garbage collection cannot replace a modified DOM instance wrapper.
+
+## Original 1.0.0 automated checks
 
 - **7 domain tests passed**: 114 complete three-language phrases, stable unique IDs and categories, exact phrase matching without fabricated translations, multilingual search, all six routing directions, backup round trips, malformed input rejection, and text-only handling of markup.
 - **24 browser checks passed** across Chrome desktop, a narrow Chrome touch viewport, and a narrow WebKit touch viewport. The checks cover bundled translation, direction swapping, full-screen cards, offline reload, saved-card persistence, phrase search/bookmarks, trip details, export, valid/invalid restore, missing-pack honesty, horizontal overflow, failed downloads, removal of partial files, and repairing an intentionally removed offline asset.

@@ -32,7 +32,23 @@ export const packs = [
   },
 ];
 export type Pack = (typeof packs)[number];
-export function packFiles(p: Pack) {
+export const voicePack = {
+  id: "voice",
+  name: "Offline voice input",
+  revision: "64da57285918e20ea79ea5c88eed7197933abaa8",
+  files: [
+    { name: "config.json", size: 2248 },
+    { name: "generation_config.json", size: 3776 },
+    { name: "preprocessor_config.json", size: 339 },
+    { name: "tokenizer_config.json", size: 282683 },
+    { name: "tokenizer.json", size: 2480466 },
+    { name: "onnx/encoder_model_quantized.onnx", size: 23200850 },
+    { name: "onnx/decoder_model_merged_quantized.onnx", size: 53707539 },
+  ],
+};
+export const allPacks = [...packs, voicePack];
+export function packFiles(p: Pack | typeof voicePack) {
+  if ("files" in p) return p.files;
   return [
     { name: "config.json", size: p.config },
     { name: "generation_config.json", size: 293 },
@@ -42,14 +58,14 @@ export function packFiles(p: Pack) {
     { name: "onnx/decoder_model_merged_quantized.onnx", size: 60212804 },
   ];
 }
-export function fileKey(p: Pack, name: string) {
+export function fileKey(p: Pack | typeof voicePack, name: string) {
   return `${location.origin}/models/${p.id}/${p.revision}/${name}`;
 }
 export async function installedPacks() {
   const found: string[] = [];
   if (!("caches" in globalThis)) return found;
   const cache = await caches.open(MODEL_CACHE);
-  for (const p of packs) {
+  for (const p of allPacks) {
     let complete = true;
     for (const f of packFiles(p)) {
       const response = await cache.match(fileKey(p, f.name));
@@ -76,7 +92,7 @@ export async function downloadPack(
   onProgress: (p: DownloadProgress) => void,
   signal: AbortSignal,
 ) {
-  const pack = packs.find((p) => p.id === id);
+  const pack = allPacks.find((p) => p.id === id);
   if (!pack) throw new Error("Unknown language pack.");
   if (!("caches" in globalThis))
     throw new Error(
@@ -96,7 +112,7 @@ export async function downloadPack(
       continue;
     }
     const response = await fetch(
-      `https://huggingface.co/Xenova/opus-mt-${id}/resolve/${pack.revision}/${f.name}`,
+      `https://huggingface.co/Xenova/${id === voicePack.id ? "whisper-base" : `opus-mt-${id}`}/resolve/${pack.revision}/${f.name}`,
       { signal },
     );
     if (!response.ok || !response.body)
@@ -135,7 +151,7 @@ export async function downloadPack(
   return installedPacks();
 }
 export async function removePack(id: string) {
-  const p = packs.find((p) => p.id === id);
+  const p = allPacks.find((p) => p.id === id);
   if (!p) return;
   const c = await caches.open(MODEL_CACHE);
   for (const f of packFiles(p)) await c.delete(fileKey(p, f.name));

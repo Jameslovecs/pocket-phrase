@@ -16,10 +16,10 @@ Browser, operating-system, extension, keyboard, and device backup behavior is ou
 
 ## Speech and native app
 
-The web app selects only speech voices marked local by the browser. If no local voice is available, it asks the user to use a large-text card or install a system voice. It never requests microphone access.
+The web app selects only speech voices marked local by the browser. If no local voice is available, it asks the user to use a large-text card or install a system voice. Microphone access is requested only after you tap **Speak** with the voice pack installed. The app records at most 20 seconds in memory, processes it locally with Whisper, and discards the recording after transcription or cancellation. It does not send audio to a speech service, store recordings, or use the browser’s potentially network-backed SpeechRecognition API. Leaving the page or cancelling stops capture. Recognized words are added to the editable input; after translation, the text follows the normal local-history behavior described above.
 
-The native iPhone source uses Apple Translation and AVFoundation. Apple manages language/voice downloads and may collect its own framework diagnostics under Apple's policies. The native app stores saved cards in UserDefaults and has no app-managed server.
+The native iPhone source uses Apple Translation, Apple Speech, and AVFoundation. It checks `supportsOnDeviceRecognition` and sets `requiresOnDeviceRecognition = true`; unsupported offline speech languages produce a message rather than a network fallback. Microphone and speech authorization are requested when starting voice input. No audio files are written. Apple manages language/voice downloads and may collect its own framework diagnostics under Apple's policies. The native app stores saved cards in UserDefaults and has no app-managed server.
 
 ## Removal
 
-Remove individual saved cards/bookmarks in the app. Clear recent conversations with the history control. Language packs can be removed in Offline kit. To remove all app data, use your browser's site-data settings. Export first if you want to keep a copy.
+Remove individual saved cards/bookmarks in the app. Clear recent conversations with the history control. Language and voice packs can be removed in Offline kit. To remove all app data, use your browser's site-data settings. Export first if you want to keep a copy.

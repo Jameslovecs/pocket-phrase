@@ -22,12 +22,14 @@ struct ContentView: View {
     @State private var confirmClear = false
     @State private var display: SavedTranslation?
     @State private var speech = AVSpeechSynthesizer()
+    @StateObject private var voiceInput = OfflineSpeechInput()
     @AppStorage("saved-translations") private var savedData = Data()
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var editing: Bool
 
     private var saved: [SavedTranslation] { (try? JSONDecoder().decode([SavedTranslation].self, from: savedData)) ?? [] }
     private var pairID: String { source.rawValue + target.rawValue }
+    private var inputBusy: Bool { busy || voiceInput.isBusy }
     private var filtered: [Phrase] {
         Phrase.all.filter { (category == "All" || $0.category == category) && (search.isEmpty || [$0.zh, $0.en, $0.es].contains { $0.localizedCaseInsensitiveContains(search) }) }
     }
@@ -56,12 +58,22 @@ struct ContentView: View {
             .tint(teal)
             .translationTask(configuration) { session in await perform(session) }
             .onChange(of: input) { _, _ in if !busy { result = nil } }
+            .onChange(of: voiceInput.completedText) { _, words in
+                guard let words else { return }
+                input = [input.trimmingCharacters(in: .whitespacesAndNewlines), words].filter { !$0.isEmpty }.joined(separator: source == .chinese ? "" : " ")
+                result = nil
+            }
             .confirmationDialog("Remove all saved cards?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Remove all", role: .destructive) { savedData = Data() }
                 Button("Cancel", role: .cancel) { }
             }
             .task(id: pairID) { await refreshAvailability() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await refreshAvailability() } } }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await refreshAvailability() } }
+                else if phase == .background { voiceInput.cancel() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { _ in voiceInput.cancel() }
+            .onDisappear { voiceInput.cancel() }
             .fullScreenCover(item: $display) { item in displayView(item) }
             .alert("Unable to complete", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) { error = nil }
@@ -85,7 +97,7 @@ struct ContentView: View {
     }
 
     private func tabButton(_ title: String, icon: String, value: Int) -> some View {
-        Button { editing = false; tab = value } label: {
+        Button { editing = false; voiceInput.cancel(); tab = value } label: {
             VStack(spacing: 8) { Image(systemName: icon).font(.title3); Text(title).font(.system(size: 12, weight: .semibold)) }
                 .frame(maxWidth: .infinity).padding(.vertical, 14)
                 .foregroundStyle(tab == value ? Color.white : ink)
@@ -101,7 +113,7 @@ struct ContentView: View {
                 let old = source; source = target; target = old
                 input = ""; result = nil; availability = nil
             } label: { Image(systemName: "arrow.left.arrow.right").padding(12).background(paper, in: Circle()) }
-                .accessibilityLabel("Swap languages").disabled(busy)
+                .accessibilityLabel("Swap languages").disabled(inputBusy)
             Spacer()
             languageMenu(target, isSource: false)
         }.padding(14).background(.white, in: RoundedRectangle(cornerRadius: 22))
@@ -121,20 +133,21 @@ struct ContentView: View {
                 Text(isSource ? "I SPEAK" : "TRANSLATE TO").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
                 HStack(spacing: 5) { Text(language.title).font(.subheadline.bold()); Image(systemName: "chevron.down").font(.caption2) }
             }.foregroundStyle(ink)
-        }.disabled(busy)
+        }.disabled(inputBusy)
     }
 
     private var translationCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack { Label("What would you like to say?", systemImage: "text.bubble").font(.subheadline.bold()); Spacer(); if !input.isEmpty { Button("Clear") { input = ""; result = nil }.font(.caption).disabled(busy) } }
+            HStack { Label("What would you like to say?", systemImage: "text.bubble").font(.subheadline.bold()); Spacer(); if !input.isEmpty { Button("Clear") { input = ""; result = nil }.font(.caption).disabled(inputBusy) } }
+            voiceControls
             ZStack(alignment: .topLeading) {
                 if input.isEmpty { Text("Type a short sentence…") .foregroundStyle(.tertiary).padding(.top, 8).padding(.leading, 5) }
-                TextEditor(text: $input).frame(minHeight: 100).scrollContentBackground(.hidden).focused($editing).disabled(busy)
+                TextEditor(text: $input).frame(minHeight: 100).scrollContentBackground(.hidden).focused($editing).disabled(inputBusy)
             }
             Button { start(prepare: false) } label: {
                 HStack { if busy && !preparing { ProgressView().tint(.white) }; Text(busy && !preparing ? "Translating…" : "Translate"); Spacer(); Image(systemName: "arrow.up.right") }
                     .font(.headline).padding(18).foregroundStyle(.white).background(teal, in: RoundedRectangle(cornerRadius: 16))
-            }.disabled(busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }.disabled(inputBusy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .opacity(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
             if let result {
                 Divider().padding(.vertical, 4)
@@ -143,6 +156,31 @@ struct ContentView: View {
                 actions(result)
             }
         }.padding(20).background(.white, in: RoundedRectangle(cornerRadius: 24)).foregroundStyle(ink)
+    }
+
+    private var voiceControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                if voiceInput.phase == .recording {
+                    Button { voiceInput.finish() } label: { Label("Done", systemImage: "stop.fill") }.buttonStyle(.borderedProminent)
+                    Text("\(voiceInput.seconds) / 20s").font(.subheadline.monospacedDigit())
+                } else if voiceInput.isBusy {
+                    ProgressView()
+                    Text(voiceInput.phase == .requesting ? "Opening microphone…" : "Finishing…").font(.subheadline)
+                } else {
+                    Button {
+                        editing = false
+                        speech.stopSpeaking(at: .immediate)
+                        Task { await voiceInput.start(language: source) }
+                    } label: { Label("Speak", systemImage: "mic.fill") }.buttonStyle(.bordered).disabled(busy)
+                    Text("On-device · \(source.title)").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if voiceInput.isBusy { Button { voiceInput.cancel() } label: { Image(systemName: "xmark") }.accessibilityLabel("Cancel voice input") }
+            }
+            Text(voiceInput.error ?? voiceInput.message).font(.footnote).foregroundStyle(voiceInput.error == nil ? Color.secondary : Color.red).fixedSize(horizontal: false, vertical: true)
+            if voiceInput.isBusy && !voiceInput.transcript.isEmpty { Text(voiceInput.transcript).font(.subheadline).foregroundStyle(teal).accessibilityLabel("Recognized speech: \(voiceInput.transcript)") }
+        }.padding(12).background(teal.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
     }
 
     private var preparation: some View {
@@ -154,7 +192,7 @@ struct ContentView: View {
             if availability != .installed {
                 Button { start(prepare: true) } label: {
                     HStack { if busy && preparing { ProgressView() }; Text(busy && preparing ? "Preparing language packs…" : "Download language pair"); Image(systemName: "arrow.down") }.font(.subheadline.bold())
-                }.disabled(busy || availability == .unsupported)
+                }.disabled(inputBusy || availability == .unsupported)
             }
             if availability == .unsupported { Text("This device does not support this language pair. The phrasebook is still available.").font(.caption).foregroundStyle(.red) }
             Button { tab = 1 } label: { Label("No download? 114 travel phrases are always ready", systemImage: "suitcase").font(.footnote) }
@@ -230,6 +268,7 @@ struct ContentView: View {
         savedData = (try? JSONEncoder().encode(list)) ?? savedData
     }
     private func speak(_ item: SavedTranslation) {
+        guard !voiceInput.isBusy else { return }
         guard let voice = AVSpeechSynthesisVoice(language: item.target.voiceCode) else { error = "A voice for this language is not available. Download one in device settings, or use Show card."; return }
         speech.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: item.translated)
@@ -243,7 +282,7 @@ struct ContentView: View {
         availability = status
     }
     private func start(prepare: Bool) {
-        guard !busy else { return }
+        guard !inputBusy else { return }
         editing = false; error = nil
         if !prepare {
             let typed = input.trimmingCharacters(in: .whitespacesAndNewlines)

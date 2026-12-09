@@ -35,3 +35,15 @@ Use the cruise phrases to confirm both the return time and whether it refers to 
 - Export a backup from **Saved**, **My trip**, or **About**. Restore replaces the existing trip, bookmarks, saved cards, and recent history after confirmation. A backup does not include model weights.
 
 The app is free. It has no checkout or paid upgrade. Your carrier may charge for downloading over mobile data.
+
+## Speak instead of typing
+
+1. While online, open **Offline kit** and download **Offline voice input** (about 80 MB). One pack handles English, Chinese, and Spanish. Keep the app open until it says downloaded.
+2. Select the language you will speak under **I SPEAK**. On iPhone, use Safari or the installed home-screen app, and grant microphone access when prompted.
+3. Tap **Speak**, say one short sentence in a quiet place, then tap **Done**. Recording ends automatically after 20 seconds. You can cancel at any time; leaving the app also stops recording.
+4. Wait for the editable transcript, correct any mistakes, then tap **Translate**. Your translation direction still needs its own pack. **Listen** reads the translated result when a local voice is available.
+5. Tap **Let them reply** to switch languages, and let the other person speak.
+
+Audio stays on your device and is not saved. Processing may take longer on older phones. If permission was denied, enable the microphone for this website in browser settings. A missing/busy microphone or low-memory device leaves typing and the phrasebook available. Chinese speech may be transcribed with simplified or traditional characters. Always review names, numbers, and destinations.
+
+Before travel, test a **new spoken sentence** after enabling airplane mode, disabling Wi-Fi, and reopening the installed app. Physical iPhone hardware has not been verified by this release's automated desktop-browser tests.
