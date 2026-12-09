@@ -13,6 +13,7 @@ const recordings = [
   { lang: "es", spoken: "Quiero una botella de agua por favor.", meaning: /botella.*agua/i },
 ];
 const cases = recordings.flatMap(item => ["en", "zh", "es"].filter(to => to !== item.lang).map(to => ({ ...item, to })));
+cases.push({ lang: "zh", to: "en", fixture: "zh-price", spoken: "这个东西多少钱？", meaning: /[东東]西多少[钱錢]/, expectedTranslation: /how much/i });
 function readPCM(wav) {
   let data, rate, bits, channels;
   for (let offset = 12; offset < wav.length; ) {
@@ -25,7 +26,7 @@ function readPCM(wav) {
   if (!data || bits !== 16 || channels !== 1 || rate !== 16000) throw new Error("Fixtures must be mono PCM16 WAV at 16000 Hz.");
   return Array.from({ length: data.length / 2 }, (_, i) => data.readInt16LE(i * 2) / 32768);
 }
-for (const item of cases) item.samples = readPCM(await readFile(`${directory}/${item.lang}.wav`));
+for (const item of cases) item.samples = readPCM(await readFile(`${directory}/${item.fixture || item.lang}.wav`));
 const context = await (safari ? webkit : chromium).launchPersistentContext(
   process.env.POCKET_TEST_PROFILE || `/tmp/pocket-voice-${safari ? "webkit" : "chrome"}`,
   { ...(safari ? {} : { channel: "chrome" }), headless: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
@@ -42,9 +43,9 @@ await context.addInitScript(() => {
   speechPrototype.speak = function (utterance) {
     outputRoot.__retainedUtterances.push(utterance);
     if (utterance.text) {
-      const record = { text: utterance.text, language: utterance.lang, local: utterance.voice?.localService, voice: utterance.voice?.name, started: false, ended: false, error: null };
+      const record = { text: utterance.text, language: utterance.lang, local: utterance.voice?.localService, voice: utterance.voice?.name, started: false, ended: false, startedAt: null, error: null };
       outputRoot.__spokenOutput.push(record);
-      utterance.addEventListener("start", () => { record.started = true; });
+      utterance.addEventListener("start", () => { record.started = true; record.startedAt = Date.now(); });
       utterance.addEventListener("end", () => { record.ended = true; });
       utterance.addEventListener("error", event => { record.error = event.error; });
     }
@@ -88,10 +89,14 @@ try {
   await page.reload();
   await expect(page.getByRole("heading", { name: "Phrasebook packed." })).toBeVisible({ timeout: 120000 });
   await page.getByRole("button", { name: "Offline kit", exact: true }).click();
-  for (const name of ["Offline voice input", "English to Spanish", "Chinese to English", "Spanish to English", "English to Chinese"]) {
+  for (const name of ["Fast Chinese & English speech", "Enhanced Spanish speech", "English to Spanish", "Chinese to English", "Spanish to English", "English to Chinese"]) {
     const download = page.getByRole("button", { name: `Download ${name}`, exact: true });
     if (await download.count()) { console.log("Downloading", name); await download.click(); }
-    await expect(page.getByRole("button", { name: `Remove ${name}`, exact: true })).toBeVisible({ timeout: 600000 });
+    await expect.poll(async () => {
+      const failure = page.locator('.error-text').filter({ hasText: /download|buffer|quota|storage|file/i });
+      if (await failure.count()) throw new Error(await failure.first().innerText());
+      return await page.getByRole("button", { name: `Remove ${name}`, exact: true }).isVisible();
+    }, { timeout: 600000 }).toBe(true);
   }
   await page.getByRole("button", { name: "Close dialog" }).click();
   if (await page.getByRole("button", { name: "Clear history", exact: true }).count()) {
@@ -124,7 +129,7 @@ try {
       // A new sentence must really pass from speech into the translation model.
       // No cached phrase or earlier speech test can satisfy this assertion.
       const model = page.locator(".translator-panel .small-badge");
-      await expect(page.locator(".translated-text")).toContainText(item.to === "zh" ? /水/ : item.lang === "zh" ? /airport|aeropuerto/i : /water|agua/i, { timeout: 120000 });
+      await expect(page.locator(".translated-text")).toContainText(item.expectedTranslation || (item.to === "zh" ? /水/ : item.lang === "zh" ? /airport|aeropuerto/i : /water|agua/i), { timeout: 120000 });
       result.translation = await page.locator(".translated-text").innerText();
       await expect(model).toHaveText(/^On-device translation$/);
       await page.waitForFunction(() => window.__spokenOutput.at(-1)?.ended || window.__spokenOutput.at(-1)?.error, { timeout: 30000 });
@@ -132,10 +137,18 @@ try {
       expect(result.voiceOutput).toMatchObject({ text: result.translation, local: true, started: true, ended: true, error: null });
       expect(result.voiceOutput.language).toMatch(new RegExp(`^${item.to}`));
       result.secondsUntilAudioComplete = (Date.now() - start) / 1000;
+      result.secondsUntilAudioStarted = (result.voiceOutput.startedAt - start) / 1000;
+      if (item.fixture) {
+        const count = await page.evaluate(() => window.__spokenOutput.length);
+        await page.getByRole("button", { name: "Play translation", exact: true }).click();
+        await page.waitForFunction(count => window.__spokenOutput.length > count && window.__spokenOutput.at(-1)?.ended, count, { timeout: 30000 });
+        result.manualReplay = await page.evaluate(() => window.__spokenOutput.at(-1));
+        expect(result.manualReplay).toMatchObject({ text: result.translation, started: true, ended: true, error: null });
+      }
       console.log("SPOKEN OUTPUT", JSON.stringify(result.voiceOutput));
     }
   }
   await page.screenshot({ path: `/tmp/pocket-voice-${safari ? "webkit" : "chrome"}.png`, fullPage: true });
   await writeFile(`docs/voice-verification${safari ? "-webkit" : ""}.json`, JSON.stringify({ date: new Date().toISOString(), url: base, browser: safari ? "WebKit" : "Chrome", audio: "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Native browser speech synthesis start/end events verified, speaker audibility not measured.", interaction: "Speak → Translate & play; no separate Translate or Play tap", network: "Disabled before fresh reload, capture, and inference", cases: report }, null, 2));
-  console.log("PASS: all six language directions automatically translate and complete native local speech output after a fresh offline reload.");
+  console.log("PASS: all six directions plus the reported Chinese price sentence automatically translate and complete native local speech output offline; manual replay also completes.");
 } finally { await context.close(); }

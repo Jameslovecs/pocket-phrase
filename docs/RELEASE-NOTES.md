@@ -1,3 +1,16 @@
+# Version 1.3.0 — Faster speech and reliable app updates
+
+- Added **Fast Chinese & English speech** (SenseVoice Small, 240 MB) and **Enhanced Spanish speech** (Whisper Small, 252 MB). Recommended mode selects SenseVoice for Mandarin/English and the larger Whisper model for Spanish when installed. The existing compact 80 MB pack remains supported.
+- Saves larger speech downloads using one bounded buffer, avoiding a WebKit failure when caching a Blob with many small parts.
+- Prepares recognition during recording, reuses engines between turns, and checks pack presence without reopening every large model file. Engines release memory after one minute idle or when the page is left.
+- Manual **Play translation** now sends the real text directly from the tap, avoiding immediate cancellation of a silent primer. Output still uses installed voices only and reports interruption/timeouts accurately.
+- Fixed stale offline UI updates. Online navigation can fetch the current interface, existing users have a recovery link, and a visible version/update control preserves downloaded models, saved conversations, and an unfinished typed draft.
+- Added real legacy-service-worker migration tests, a 16-phrase recognition comparison, and the reported Chinese price sentence with automatic output and manual replay.
+
+The larger Spanish model is optional and slower (about 12 seconds versus 3.6 seconds in the clean Spanish benchmark); those four clips did not demonstrate an accuracy improvement over Base. The compact model remains available for faster Spanish turns. Model recency alone does not guarantee quality; reviewed candidates and exact revisions are documented in MODEL-SELECTION.md. Physical iPhone microphone/speaker behavior is still unverified. There is no signed App Store or TestFlight build.
+
+---
+
 # Version 1.2.0 — Speak, finish, hear the answer
 
 - Replaced Done → review → Translate with **Speak → Translate & play**. Finishing a recording now automatically recognizes, translates, and plays the target-language answer. The 20-second cap also finishes the turn.

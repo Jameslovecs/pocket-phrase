@@ -36,6 +36,10 @@ export const voicePack = {
   id: "voice",
   name: "Offline voice input",
   revision: "64da57285918e20ea79ea5c88eed7197933abaa8",
+  repository: "Xenova/whisper-base",
+  description: "Compact · Whisper Base · English, Chinese & Spanish",
+  languages: ["en", "zh", "es"] as Lang[],
+  engine: "whisper" as const,
   files: [
     { name: "config.json", size: 2248 },
     { name: "generation_config.json", size: 3776 },
@@ -46,8 +50,45 @@ export const voicePack = {
     { name: "onnx/decoder_model_merged_quantized.onnx", size: 53707539 },
   ],
 };
-export const allPacks = [...packs, voicePack];
-export function packFiles(p: Pack | typeof voicePack) {
+export const senseVoicePack = {
+  id: "voice-zh-en",
+  name: "Fast Chinese & English speech",
+  revision: "2365baeacb507f821a0c8120fcee3d484dba7a07",
+  repository: "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
+  description: "Recommended for Mandarin & English · SenseVoice Small",
+  languages: ["zh", "en"] as Lang[],
+  engine: "sense" as const,
+  files: [
+    { name: "model.int8.onnx", size: 239233841 },
+    { name: "tokens.txt", size: 315894 },
+  ],
+};
+export const accurateVoicePack = {
+  id: "voice-accurate",
+  name: "Enhanced Spanish speech",
+  revision: "36050c46d777d46dc4b5f43f6d90574fc38f8732",
+  repository: "onnx-community/whisper-small",
+  description: "Whisper Small · larger model · slower than the compact option",
+  languages: ["es"] as Lang[],
+  engine: "whisper" as const,
+  files: [
+    { name: "config.json", size: 2227 },
+    { name: "generation_config.json", size: 3893 },
+    { name: "preprocessor_config.json", size: 339 },
+    { name: "tokenizer_config.json", size: 282683 },
+    { name: "tokenizer.json", size: 2480466 },
+    { name: "onnx/encoder_model_quantized.onnx", size: 92326160 },
+    { name: "onnx/decoder_model_merged_quantized.onnx", size: 156750845 },
+  ],
+};
+export const voicePacks = [senseVoicePack, accurateVoicePack, voicePack];
+export type VoicePack = (typeof voicePacks)[number];
+export function chooseInputPack(lang: Lang, installed: string[], preferred = "auto"): VoicePack | undefined {
+  const available = voicePacks.filter(p => installed.includes(p.id) && p.languages.includes(lang));
+  return available.find(p => p.id === preferred) || available[0];
+}
+export const allPacks = [...packs, ...voicePacks];
+export function packFiles(p: Pack | VoicePack) {
   if ("files" in p) return p.files;
   return [
     { name: "config.json", size: p.config },
@@ -58,26 +99,20 @@ export function packFiles(p: Pack | typeof voicePack) {
     { name: "onnx/decoder_model_merged_quantized.onnx", size: 60212804 },
   ];
 }
-export function fileKey(p: Pack | typeof voicePack, name: string) {
+export function fileKey(p: Pack | VoicePack, name: string) {
   return `${location.origin}/models/${p.id}/${p.revision}/${name}`;
 }
 export async function installedPacks() {
   const found: string[] = [];
   if (!("caches" in globalThis)) return found;
   const cache = await caches.open(MODEL_CACHE);
+  // Model entries are written only after the download's exact size was
+  // verified. Enumerating keys avoids reading hundreds of MB just to inspect
+  // response headers before each recording. Missing/evicted files still make
+  // a pack unavailable, including a partially completed download.
+  const present = new Set((await cache.keys()).map(request => request.url));
   for (const p of allPacks) {
-    let complete = true;
-    for (const f of packFiles(p)) {
-      const response = await cache.match(fileKey(p, f.name));
-      if (
-        !response ||
-        Number(response.headers.get("x-pocket-bytes")) !== f.size
-      ) {
-        complete = false;
-        break;
-      }
-    }
-    if (complete) found.push(p.id);
+    if (packFiles(p).every(f => present.has(fileKey(p, f.name)))) found.push(p.id);
   }
   return found;
 }
@@ -112,7 +147,7 @@ export async function downloadPack(
       continue;
     }
     const response = await fetch(
-      `https://huggingface.co/Xenova/${id === voicePack.id ? "whisper-base" : `opus-mt-${id}`}/resolve/${pack.revision}/${f.name}`,
+      `https://huggingface.co/${"repository" in pack ? pack.repository : `Xenova/opus-mt-${id}`}/resolve/${pack.revision}/${f.name}`,
       { signal },
     );
     if (!response.ok || !response.body)
@@ -120,27 +155,29 @@ export async function downloadPack(
         `Download failed (${response.status}). Reconnect and retry; completed files are kept.`,
       );
     const reader = response.body.getReader();
-    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    // One bounded buffer avoids WebKit serializing thousands of Blob parts
+    // when saving larger speech models to Cache Storage.
+    const bytes = new Uint8Array(f.size);
     let loaded = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      chunks.push(value);
+      if (loaded + value.byteLength > f.size) {
+        await reader.cancel();
+        throw new Error("The downloaded file did not match the expected size. Please retry.");
+      }
+      bytes.set(value, loaded);
       loaded += value.byteLength;
       onProgress({ id, loaded: completed + loaded, total, file: f.name });
     }
     if (loaded !== f.size)
       throw new Error("The downloaded file was incomplete. Please retry.");
-    const blob = new Blob(chunks, {
-      type: f.name.endsWith(".json")
-        ? "application/json"
-        : "application/octet-stream",
-    });
+    const type = f.name.endsWith(".json") ? "application/json" : "application/octet-stream";
     await cache.put(
       key,
-      new Response(blob, {
+      new Response(bytes, {
         headers: {
-          "content-type": blob.type,
+          "content-type": type,
           "x-pocket-bytes": String(loaded),
         },
       }),

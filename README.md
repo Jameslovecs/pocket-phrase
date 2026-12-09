@@ -12,15 +12,17 @@ This is a working installable web app, with an additional native iPhone source p
 2. Tap a suggested phrase or open **Phrasebook**. All **114 travel phrases** are included in three languages, covering flights, cruises, food, hotels, getting around, everyday conversation, and asking for help.
 3. Select your languages, tap **Show card**, and hold up your screen. **Let them reply** switches the direction so the other person can type or speak.
 4. For your own sentences, open **Offline kit** and download the needed language packs. Each direction is about **120 MB**; a two-way conversation needs both directions. All four packs take about **478 MB**. Chinese ↔ Spanish translates via English.
-5. For voice input, download **Offline voice input** in Offline kit (about **80 MB** for all three languages). Choose **I SPEAK**, tap **Speak**, allow the microphone, say one short sentence, then tap **Translate & play**. That one tap finishes recording, translates, and reads the translation aloud. Both texts stay in **Recent conversations**. Recording ends and processes automatically at 20 seconds.
+5. For voice input, download **Fast Chinese & English speech** (240 MB) for Mandarin/English, and **Enhanced Spanish speech** (252 MB) for Spanish. The optional **Offline voice input** pack is the compact 80 MB alternative. Choose **I SPEAK**, tap **Speak**, allow the microphone, say one short sentence, then tap **Translate & play**. That one tap finishes recording, translates, and reads the translation aloud. Both texts stay in **Recent conversations**. Recording ends and processes automatically at 20 seconds.
 6. Wait for **App & phrasebook saved for offline**, then install on your home screen. Open the installed app while online and verify its offline kit. Before departure, enable airplane mode, disable Wi-Fi, reopen the app, and translate a new sentence.
 
-The app shell and local inference runtime use about **24 MB uncompressed** in addition to language packs. Downloads are explicit and free; mobile data charges are determined by your connection.
+The app shell and local inference runtime use about **40 MB uncompressed** in addition to language packs. Downloads are explicit and free; mobile data charges are determined by your connection.
+
+If an older interface is stuck in the offline cache, open the [1.3 update link](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.3.0). Downloads and saved conversations are preserved. The footer shows the installed version.
 
 ## What you can do
 
 - Translate short sentences entirely on the device after language-pack download.
-- Speak in English, Chinese, or Spanish with a downloaded Whisper base model. Audio is processed locally, never uploaded or saved, and discarded after use. Finish a recording with one tap to translate and hear the answer. Transcripts remain editable; translation still needs its own language packs.
+- Speak with language-appropriate offline models: SenseVoice Small for Mandarin/English, Whisper Small for Spanish, or the compact Whisper Base option. Audio is processed locally, never uploaded or saved, and discarded after use. Finish a recording with one tap to translate and hear the answer. Transcripts remain editable; translation still needs its own language packs.
 - Search all 114 bundled phrases in any of the three languages; filter by situation.
 - Voice output is on by default. Choose an installed voice and slower playback under **Voice & speed**, turn automatic speech off when needed, and use **Play translation** to replay any result. Missing voices or blocked audio show an actionable message while keeping the text.
 - Show large conversation cards, copy text, and listen using installed local system voices.
@@ -117,4 +119,4 @@ The live site uses ChatGPT Sites. `.openai/hosting.json` identifies this deploym
 
 React, TypeScript, Vite, a custom service worker, Cache Storage, Transformers.js, and ONNX Runtime Web. CPU WebAssembly inference runs in a Web Worker; no WebGPU requirement. The native app uses SwiftUI, Apple Translation, Apple Speech, and AVFoundation.
 
-Application code and authored phrase content: **MIT**. Model weights retain upstream licenses: **CC BY 4.0 for Chinese → English**, **Apache 2.0 for the other three directions**. Models are by Helsinki-NLP/OPUS-MT, converted to ONNX by Xenova. Voice input uses the Apache 2.0 Xenova distribution of OpenAI Whisper base. Weights are downloaded unchanged from pinned revisions and are not committed to this repository. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Application code and authored phrase content: **MIT**. Model weights retain upstream licenses: **CC BY 4.0 for Chinese → English**, **Apache 2.0 for the other three directions**. Models are by Helsinki-NLP/OPUS-MT, converted to ONNX by Xenova. Voice recognition uses SenseVoice Small under the upstream FunASR model license and ONNX distributions of OpenAI Whisper Base/Small. Weights are downloaded unchanged from pinned revisions and are not committed to this repository. See [third-party notices](THIRD_PARTY_NOTICES.md).

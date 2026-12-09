@@ -1,0 +1,18 @@
+[
+  { "id": "zh-price", "lang": "zh", "text": "这个东西多少钱？" },
+  { "id": "zh-water", "lang": "zh", "text": "我想要一杯不加冰的水。" },
+  { "id": "zh-room", "lang": "zh", "text": "我们的房间在十二楼，房号是一二零八。" },
+  { "id": "zh-allergy", "lang": "zh", "text": "我对花生过敏，请不要放花生。" },
+  { "id": "zh-airport", "lang": "zh", "text": "请问，去机场的巴士在哪里？" },
+  { "id": "zh-boarding", "lang": "zh", "text": "这艘邮轮最晚几点登船？" },
+  { "id": "zh-ticket", "lang": "zh", "text": "我需要两张明天去巴塞罗那的车票。" },
+  { "id": "zh-window", "lang": "zh", "text": "我没有预订，可以安排一个靠窗的座位吗？" },
+  { "id": "en-water", "lang": "en", "text": "Could you bring me a bottle of water please?" },
+  { "id": "en-baggage", "lang": "en", "text": "My suitcase has not arrived. Where is the baggage service desk?" },
+  { "id": "en-checkout", "lang": "en", "text": "Can we check out at two in the afternoon?" },
+  { "id": "en-bill", "lang": "en", "text": "There is a mistake on the bill. I ordered only one coffee." },
+  { "id": "es-water", "lang": "es", "text": "Quiero una botella de agua por favor." },
+  { "id": "es-ticket", "lang": "es", "text": "Necesito dos billetes para el autobús de mañana." },
+  { "id": "es-room", "lang": "es", "text": "La llave de mi habitación no funciona." },
+  { "id": "es-boarding", "lang": "es", "text": "¿A qué hora tenemos que volver al barco?" }
+]

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Download, LoaderCircle, Mic, Volume2, Languages, X } from "lucide-react";
 import { languages, type Lang } from "./phrases";
 import { MicrophoneRecorder, MAX_RECORDING_SECONDS, canRecordAudio, hasAudibleSpeech, microphoneError } from "./audio";
-import { installedPacks, voicePack } from "./packs";
-import { stopTranslation } from "./translator";
-import { transcribe, stopTranscription } from "./voice";
+import { installedPacks, voicePacks } from "./packs";
+import { transcribe, stopTranscription, warmTranscription } from "./voice";
 
 type Phase = "idle" | "requesting" | "recording" | "transcribing" | "translating";
-export function VoiceInput({ lang, installed, checking, disabled, active, voiceOutput, onGetPack, onBusy, onStart, onFinishTap, onTranslate, onCancel }: {
+export function VoiceInput({ lang, installed, packId, checking, disabled, active, voiceOutput, onGetPack, onBusy, onStart, onFinishTap, onTranslate, onCancel }: {
   lang: Lang; installed: boolean; checking: boolean; disabled: boolean; active: boolean; voiceOutput: boolean;
+  packId?: string;
   onGetPack: () => void; onBusy: (busy: boolean) => void; onStart: () => void; onFinishTap: () => void;
   onTranslate: (text: string, signal: AbortSignal) => Promise<boolean>; onCancel: () => void;
 }) {
@@ -41,8 +41,7 @@ export function VoiceInput({ lang, installed, checking, disabled, active, voiceO
       job.current++;
       operation.current?.abort();
       recorder.current?.cancel(); recorder.current = null;
-      stopTranscription();
-      if (phaseRef.current !== "idle") callbacks.current.onCancel();
+      if (phaseRef.current !== "idle") { stopTranscription(); callbacks.current.onCancel(); }
       phaseRef.current = "idle"; onBusy(false);
     };
   }, [onBusy]);
@@ -80,9 +79,9 @@ export function VoiceInput({ lang, installed, checking, disabled, active, voiceO
       recorder.current = null;
       if (job.current !== id) return;
       if (!hasAudibleSpeech(audio)) throw new Error("No clear speech was heard. Speak closer to the microphone for at least a second, then try again.");
-      if (!(await installedPacks()).includes(voicePack.id)) throw new Error("The offline voice pack is missing. Open Offline kit and download it again.");
+      if (!packId || !(await installedPacks()).includes(packId)) throw new Error("The offline voice pack is missing. Open Offline kit and download it again.");
       if (job.current !== id) return;
-      const transcript = await transcribe(audio, lang, (text) => { if (job.current === id) setMessage(text); });
+      const transcript = await transcribe(audio, lang, (text) => { if (job.current === id) setMessage(text); }, packId);
       if (job.current !== id) return;
       updatePhase("translating"); setMessage("Translating your words on this device…");
       const translated = await callbacks.current.onTranslate(transcript, signal);
@@ -102,7 +101,6 @@ export function VoiceInput({ lang, installed, checking, disabled, active, voiceO
     operation.current = new AbortController();
     setError(""); setMessage("Allow microphone access to start. Nothing is uploaded."); setSeconds(0); setLevel(0);
     updatePhase("requesting"); callbacks.current.onStart();
-    stopTranslation(); // Release the previous inference engine on memory-limited phones.
     const capture = new MicrophoneRecorder(
       (elapsed, volume) => { if (job.current === id) { setSeconds(elapsed); setLevel(volume); } },
       () => finishRef.current(),
@@ -112,6 +110,7 @@ export function VoiceInput({ lang, installed, checking, disabled, active, voiceO
     try {
       await capture.start();
       if (job.current !== id) return;
+      if (packId) warmTranscription(packId);
       updatePhase("recording");
       setMessage(`Speak in ${language}, then tap ${finishLabel}. One tap finishes this turn.`);
     } catch (e) {
@@ -135,12 +134,13 @@ export function VoiceInput({ lang, installed, checking, disabled, active, voiceO
             <Mic size={18} /> Speak
           </button>
         )}
-        {!busy && <span className="voice-caption">{checking ? "Checking offline voice…" : !canRecordAudio() ? "Open in Safari or Chrome to use the microphone" : installed ? `Offline voice ready · ${language}` : "Offline voice · one free 80 MB download"}</span>}
+        {!busy && <span className="voice-caption">{checking ? "Checking offline voice…" : !canRecordAudio() ? "Open in Safari or Chrome to use the microphone" : installed ? `Offline voice ready · ${language}` : "Download speech recognition before your trip"}</span>}
         {phase === "recording" && <span className="voice-time">{Math.floor(seconds)} / {MAX_RECORDING_SECONDS}s</span>}
         {busy && <button className="icon-button" onClick={() => cancel()} aria-label="Cancel voice input"><X size={18} /></button>}
       </div>
       {phase === "recording" && <div className="voice-meter" aria-label="Microphone level"><span style={{ width: `${Math.max(3, level * 100)}%` }} /></div>}
       {(message || error) && <p className={`voice-message ${error ? "error-text" : ""}`} role={error ? "alert" : "status"}>{error || message}</p>}
+      {installed && !busy && <p className="fineprint input-model-label">{voicePacks.find(p => p.id === packId)?.name} · prepares while you speak</p>}
       {!checking && !installed && !busy && canRecordAudio() && <button className="text-button voice-download" disabled={disabled} onClick={onGetPack}><Download size={14} /> Get voice pack</button>}
     </div>
   );

@@ -137,7 +137,7 @@ async function outputDevice(page: Page, missing = false, blocked = false) {
 }
 async function conversation(page: Page, delay = 40) {
   await fakeMicrophone(page, false, true);
-  await page.route(/\/assets\/voice\.worker-[^/]+\.js/, route => route.fulfill({ contentType: "text/javascript", body: `self.onmessage = () => setTimeout(() => self.postMessage({ type: "result", text: "Where is the restroom?" }), ${delay});` }));
+  await page.route(/\/assets\/voice\.worker-[^/]+\.js/, route => route.fulfill({ contentType: "text/javascript", body: `self.onmessage = ({ data }) => { if (data.type === "prepare") { self.postMessage({ id: data.id, type: "ready" }); return; } setTimeout(() => self.postMessage({ id: data.id, type: "result", text: "Where is the restroom?" }), ${delay}); };` }));
   await ready(page);
 }
 async function recordTurn(page: Page, label = "Translate & play") {

@@ -29,3 +29,11 @@ The exact dependency tree is recorded in `package-lock.json`. Package license fi
 ## Offline speech recognition
 
 Voice input downloads the quantized encoder and merged decoder of [Xenova/whisper-base](https://huggingface.co/Xenova/whisper-base), revision `64da57285918e20ea79ea5c88eed7197933abaa8`. This is an ONNX conversion of [OpenAI Whisper base](https://huggingface.co/openai/whisper-base). The model distribution declares Apache 2.0; the upstream [Whisper implementation](https://github.com/openai/whisper) is MIT-licensed. We do not alter or redistribute the model weights in the source archive. The application downloads them unchanged from the pinned revision, uses them on-device, and attributes them in About & privacy.
+
+### Recognition upgrades in 1.3
+
+- **SenseVoice Small**, Alibaba Group / Tongyi Lab, converted unchanged to INT8 ONNX by the sherpa-onnx project. [Model and pinned conversion](https://huggingface.co/csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/tree/2365baeacb507f821a0c8120fcee3d484dba7a07). We use this model for Mandarin and English, not Spanish. Its weights use the [FunASR model license](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE), reproduced in `public/licenses/FunASR-MODEL-LICENSE.txt`; this is a separate license from the application’s MIT license.
+- **OpenAI Whisper Small**, ONNX Community conversion, revision `36050c46d777d46dc4b5f43f6d90574fc38f8732`. [ONNX model](https://huggingface.co/onnx-community/whisper-small), [upstream](https://huggingface.co/openai/whisper-small). The upstream model declares Apache 2.0. Model weights are downloaded separately, not bundled or modified.
+- **sherpa-onnx**, Apache 2.0. The unmodified 2.0.4 WASM binary and matching ASR wrapper come from the official npm distribution, with integrity verified by `scripts/vendor-speech-runtime.mjs`. Limited JS glue changes enable Emscripten MEMFS and browser path helpers. Sources and licenses are recorded in `public/runtime/sherpa/README.md`, `LICENSE`, and `public/licenses/Emscripten-LICENSE.txt`. Pocket Phrase supplies explicitly downloaded local model files.
+
+Model authors do not endorse this app. “Enhanced” describes the larger recognition option, not guaranteed accuracy. A newer conversion date is not a newer trained model.

@@ -42,7 +42,7 @@ POCKET_BROWSER=webkit npm run test:voice
 npm run test:voice -- https://pocket-phrase.jamesbonds520.chatgpt.site
 ```
 
-The fixtures helper creates mono PCM16 WAV files at 16 kHz in `/tmp/pocket-voice-fixtures`. On other systems, provide `en.wav`, `zh.wav`, and `es.wav` in `POCKET_AUDIO_FIXTURES` with the sentences in `tests/real-voice.mjs`. Test profiles are isolated under `/tmp`; `POCKET_TEST_PROFILE` overrides them. Downloads total about 558 MB for the voice pack and all four translation packs.
+The fixtures helper creates mono PCM16 WAV files at 16 kHz in `/tmp/pocket-voice-fixtures`. On other systems, provide `en.wav`, `zh.wav`, `es.wav`, and `zh-price.wav` in `POCKET_AUDIO_FIXTURES` with the sentences in `tests/real-voice.mjs`. Test profiles are isolated under `/tmp`; `POCKET_TEST_PROFILE` overrides them. The current real-voice check downloads about 970 MB for both recommended speech packs and all four translation packs. The optional compact pack adds 80 MB.
 
 Permission and cancellation tests use synthetic microphone streams, and test-only cache markers to isolate UI logic. Real-model tests use actual downloads and real inference. WebKit UI tests refresh cache status without reloading its ephemeral context; persistent-profile real-model tests explicitly reload offline. Microphone mocks patch the prototype so WebKit garbage collection cannot replace a modified DOM instance wrapper.
 
@@ -89,3 +89,16 @@ POCKET_BROWSER=webkit npm run test:models
 ```
 
 Real-model checks download ~478 MB to separate browser profiles under `/tmp`, and have up to ten minutes per pack. `POCKET_TEST_PROFILE` overrides the test profile directory. Do not point it at your personal browser profile. `BASE_URL` redirects normal browser tests to a hosted deployment; an optional URL argument does the same for real-model tests.
+
+## Speaker, update, and recognition work (1.3.0)
+
+- `tests/updates.spec.ts` starts with a real legacy cache-first service worker, updates it, follows the public recovery-link flow, preserves a model-cache entry and conversation history, and then reloads offline. It also verifies that the update button preserves an unfinished text draft.
+- Manual playback now sends the actual utterance directly from the tap, without enqueuing and immediately cancelling an empty primer. Automatic output still primes during the finish gesture. Native speech start/end events must complete; a timeout or interruption is never reported as success.
+- `scripts/create-asr-fixtures.mjs` creates 16 synthetic speech fixtures (8 Chinese, 4 English, 4 Spanish). `node tests/recognition-benchmark.mjs [url]` compares real installed models after a fresh offline reload, reporting preparation and recognition separately. This is a small regression set, not a human accent/noise accuracy benchmark.
+- Engine preparation overlaps the recording; one speech engine and one translation engine are reused during a conversation and released after 60 seconds idle or when leaving the app. Pack readiness enumerates cache keys instead of reopening every large model body before each turn.
+- `npm run test:voice` exercises recommended speech packs through the real capture-to-translation-to-output flow. The physical microphone is substituted with known WAV audio. Physical iPhone speaker audibility and real-world accent/noise performance still require device testing.
+
+Local checks for 1.3.0: 22 unit tests and 72 browser checks passed. The final
+voice regression set was repeated after the lifecycle changes (39 checks).
+Real downloads in WebKit exposed a large multipart-Blob failure; the download
+buffer now has a fixed, verified size and is passed directly to Cache Storage.

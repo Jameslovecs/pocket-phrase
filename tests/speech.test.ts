@@ -64,4 +64,11 @@ describe("local speech output", () => {
     synthesis.speak.mock.calls.at(-1)![0].onerror({ error: "canceled" });
     expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ phase: "error", message: expect.stringContaining("interrupted") }));
   });
+  it("manual replay speaks the actual text without cancelling a silent primer", async () => {
+    const player = new LocalSpeechPlayer(vi.fn());
+    await player.playFromTap("How much is this thing?", "en", "replay");
+    expect(synthesis.speak).toHaveBeenCalledTimes(1);
+    expect(synthesis.speak.mock.calls[0][0].text).toBe("How much is this thing?");
+    expect(synthesis.cancel).not.toHaveBeenCalled();
+  });
 });

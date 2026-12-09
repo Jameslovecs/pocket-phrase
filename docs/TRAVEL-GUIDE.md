@@ -38,7 +38,7 @@ The app is free. It has no checkout or paid upgrade. Your carrier may charge for
 
 ## Speak instead of typing
 
-1. While online, open **Offline kit** and download **Offline voice input** (about 80 MB). One pack handles English, Chinese, and Spanish. Keep the app open until it says downloaded.
+1. While online, open **Offline kit** and download **Fast Chinese & English speech** (240 MB) for Mandarin/English or **Enhanced Spanish speech** (252 MB) for Spanish. The 80 MB **Offline voice input** pack is a smaller alternative. Recommended mode uses the strongest installed option for the selected language. Keep the app open until it says downloaded.
 2. Select the language you will speak under **I SPEAK**. On iPhone, use Safari or the installed home-screen app, and grant microphone access when prompted.
 3. Tap **Speak**, say one short sentence in a quiet place, then tap **Translate & play**. This single tap stops recording, translates, and reads the translated sentence aloud. Recording ends and processes automatically after 20 seconds. You can cancel at any time; leaving the app also stops recording.
 4. Both the transcript and translation remain on screen and in **Recent conversations**. If recognition was wrong, edit the transcript and tap **Translate** to correct it. Your translation direction still needs its own pack. **Play translation** replays the answer. With **Voice output** off, the finish button says **Translate recording** and only produces text.

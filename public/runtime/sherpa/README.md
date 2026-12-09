@@ -1,0 +1,17 @@
+Sherpa-ONNX 2.0.4, Apache-2.0, adapted for browser workers.
+
+Source: https://www.npmjs.com/package/sherpa-onnx/v/2.0.4
+
+Reproduce with `node scripts/vendor-speech-runtime.mjs` from the repo root.
+The script verifies the pinned npm archive's SHA-512 integrity before use.
+`sherpa-onnx.wasm` is the unmodified official binary. The matching ASR wrapper
+exports OfflineRecognizer onto the worker global.
+
+The Emscripten JS glue keeps its host-filesystem override conditional on Node,
+so browsers use MEMFS. Node-only path helpers are replaced with Emscripten's
+browser helpers from the maintainer's pinned browser build:
+https://huggingface.co/spaces/k2-fsa/web-assembly-vad-asr-sherpa-onnx-zh-zipformer-ctc/tree/9d5fc71d88ab1222ed1af2274fb194592af48455
+See `/licenses/Emscripten-LICENSE.txt` for the Emscripten runtime license.
+
+The runtime loads no model or third-party URL. No speech data is uploaded.
+The SenseVoice model is separate, pinned, and downloaded only by user action.

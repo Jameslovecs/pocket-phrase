@@ -1983,3 +1983,13 @@ html {
 .audio-notice { font-size: 14px; }
 @media (min-width: 700px) { .output-settings { margin-left: 0; margin-right: 0; } }
 @media (max-width: 480px) { .voice-input.is-recording .voice-button { font-size: 14px; } .voice-time { font-size: 13px; } .voice-result-output { align-items: stretch; } }
+
+.app-update { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.app-update button { flex-shrink: 0; }
+.recognition-options { margin: 0 1.5rem 1rem; font-size: .875rem; color: var(--muted); }
+.recognition-options summary { cursor: pointer; line-height: 1.5; }
+.recognition-options summary span { display: block; font-size: .75rem; }
+.recognition-options .voice-select-label { margin-top: .75rem; }
+.input-model-label { margin-bottom: 0; }
+.app-version { font-size: .75rem; }
+@media(max-width: 600px) { .app-update { align-items: stretch; flex-direction: column; } }

@@ -62,6 +62,8 @@ import {
   installedPacks,
   packs,
   voicePack,
+  voicePacks,
+  chooseInputPack,
   allPacks,
   packFiles,
   readyFor,
@@ -69,9 +71,10 @@ import {
   MODEL_CACHE,
   type DownloadProgress,
 } from "./packs";
-import { translate, stopTranslation } from "./translator";
+import { translate, stopTranslation, cancelTranslation } from "./translator";
 import { VoiceInput } from "./VoiceInput";
 import { stopTranscription } from "./voice";
+import { APP_VERSION, UPDATE_DRAFT, savedDraft, reloadWithDraft, shellStatus, newerVersion } from "./updates";
 import { LocalSpeechPlayer, idlePlayback, getSpeechVoices, localVoices, chooseVoice, loadOutputPreferences, OUTPUT_PREFERENCES_KEY, VOICES_CHANGED, type PlaybackState } from "./speech";
 
 type Tab = "translate" | "phrases" | "saved" | "trip";
@@ -159,7 +162,9 @@ function App() {
   const [downloadError, setDownloadError] = useState("");
   const [cacheError, setCacheError] = useState("");
   const [repairing, setRepairing] = useState(false);
-  const [text, setText] = useState("");
+  const [updateAvailable, setUpdateAvailable] = useState("");
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [text, setText] = useState(savedDraft);
   const [result, setResult] = useState<Card | null>(null);
   const [working, setWorking] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
@@ -171,6 +176,7 @@ function App() {
   const [showTrip, setShowTrip] = useState(false);
   const [toast, setToast] = useState("");
   const [outputPrefs, setOutputPrefs] = useState(loadOutputPreferences);
+  const [inputModel, setInputModel] = useState(() => { try { return localStorage.getItem("pocket-input-model") || "auto"; } catch { return "auto"; } });
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(getSpeechVoices);
   const [playback, setPlayback] = useState<PlaybackState>(idlePlayback);
   const player = useRef<LocalSpeechPlayer | null>(null);
@@ -188,11 +194,20 @@ function App() {
   const ready = readyFor(from, to, installed);
   const targetVoices = localVoices(to, voices);
   const selectedVoice = chooseVoice(to, voices, outputPrefs.voices[to]);
-  const voiceReady = installed.includes(voicePack.id);
+  const selectedInputPack = chooseInputPack(from, installed, inputModel);
+  const voiceReady = !!selectedInputPack;
   const inputBusy = working || voiceBusy;
   const matched = findPhrase(text, from);
   const filtered = searchPhrases(query, scene);
   const savedPhrases = phrases.filter((p) => data.bookmarks.includes(p.id));
+  useEffect(() => {
+    try { sessionStorage.removeItem(UPDATE_DRAFT); } catch { /* Optional draft recovery. */ }
+    const url = new URL(location.href);
+    if (url.searchParams.get("update") === APP_VERSION) {
+      url.searchParams.delete("update"); url.searchParams.set("updated", APP_VERSION);
+      history.replaceState(null, "", url);
+    }
+  }, []);
   useEffect(() => {
     try {
       localStorage.setItem("pocket-phrase-v1", JSON.stringify(data));
@@ -246,12 +261,13 @@ function App() {
       ).finally(() => setCheckingPacks(false));
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
-        .register("/sw.js")
+        .register("/sw.js", { updateViaCache: "none" })
         .then(() => navigator.serviceWorker.ready)
         .then(async (registration) => {
           const channel = new MessageChannel();
           channel.port1.onmessage = (e) => {
             setOfflineReady(!!e.data.ready);
+            if (newerVersion(e.data.appVersion)) setUpdateAvailable(e.data.appVersion);
             if (!e.data.ready)
               setCacheError(
                 "Offline files are incomplete. Reconnect and tap Repair offline files below.",
@@ -289,6 +305,33 @@ function App() {
     return () => document.removeEventListener("visibilitychange", refresh);
   }, []);
   useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const inspect = async () => {
+      try {
+        const status = await shellStatus(navigator.serviceWorker.controller);
+        setOfflineReady(status.ready);
+        if (newerVersion(status.appVersion)) setUpdateAvailable(status.appVersion);
+      } catch { /* The first install may still be in progress. */ }
+    };
+    const message = (event: MessageEvent) => {
+      if (event.data?.type === "APP_UPDATED" && newerVersion(event.data.appVersion)) setUpdateAvailable(event.data.appVersion);
+    };
+    const refresh = () => {
+      if (!document.hidden && navigator.onLine) void navigator.serviceWorker.getRegistration().then(r => r?.update()).catch(() => {});
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", inspect);
+    navigator.serviceWorker.addEventListener("message", message);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    refresh();
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", inspect);
+      navigator.serviceWorker.removeEventListener("message", message);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, []);
+  useEffect(() => {
     const refresh = () => setVoices(getSpeechVoices());
     refresh();
     window.addEventListener(VOICES_CHANGED, refresh);
@@ -299,6 +342,10 @@ function App() {
     try { localStorage.setItem(OUTPUT_PREFERENCES_KEY, JSON.stringify(outputPrefs)); } catch { /* Device preferences are optional. */ }
   }, [outputPrefs]);
   useEffect(() => {
+    stopTranscription();
+    try { localStorage.setItem("pocket-input-model", inputModel); } catch { /* Optional preference. */ }
+  }, [inputModel]);
+  useEffect(() => {
     if (playback.phase === "error" && playback.id !== result?.id && playback.id !== "voice-test") setToast(playback.message);
   }, [playback]);
   useEffect(() => {
@@ -306,19 +353,40 @@ function App() {
     player.current?.stop();
   }, [from, to, tab, modal]);
   useEffect(() => {
-    const hide = () => { if (document.hidden) { cancelProcessing(); player.current?.stop(); } };
-    const leave = () => { cancelProcessing(); player.current?.stop(); };
+    const hide = () => { if (document.hidden) { cancelProcessing(); stopTranslation(); stopTranscription(); player.current?.stop(); } };
+    const leave = () => { cancelProcessing(); stopTranslation(); stopTranscription(); player.current?.stop(); };
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", leave);
     return () => { document.removeEventListener("visibilitychange", hide); window.removeEventListener("pagehide", leave); leave(); };
   }, []);
   function cancelProcessing() {
     translationJob.current++;
-    stopTranslation();
+    cancelTranslation();
     setWorking(false); setStatus("");
   }
   function notify(message: string) {
     setToast(message);
+  }
+  async function checkForUpdates() {
+    setCheckingUpdate(true);
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      await registration.update();
+      const worker = registration.installing || registration.waiting;
+      if (worker && worker.state !== "activated") {
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error("The update is still downloading. Try again in a moment.")), 60000);
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "activated") { clearTimeout(timer); resolve(); }
+            if (worker.state === "redundant") { clearTimeout(timer); reject(new Error("The update could not finish. Check your connection and try again.")); }
+          });
+        });
+      }
+      const status = await shellStatus(registration.active);
+      if (newerVersion(status.appVersion)) setUpdateAvailable(status.appVersion);
+      else notify(`You're using the latest version: ${APP_VERSION}.`);
+    } catch (e) { notify(e instanceof Error ? e.message : "Reconnect to check for an app update."); }
+    finally { setCheckingUpdate(false); }
   }
   async function repairOffline() {
     setRepairing(true);
@@ -521,7 +589,7 @@ function App() {
           },
         );
       else await run();
-      notify(`${id === voicePack.id ? "Voice" : "Language"} pack saved. Test it in airplane mode before you leave.`);
+      notify(`${voicePacks.some(p => p.id === id) ? "Speech" : "Language"} pack saved. Test it in airplane mode before you leave.`);
     } catch (e) {
       setDownloadError(
         controller.signal.aborted
@@ -551,8 +619,7 @@ function App() {
   function speak(card: Card) {
     if (inputBusy) { notify("Finish or cancel the current turn before playing audio."); return; }
     if (speechId === card.id) { player.current?.stop(); return; }
-    player.current?.prime(card.to, outputPrefs.voices[card.to]);
-    void player.current?.play(card.translated, card.to, card.id, outputPrefs.voices[card.to], outputPrefs.slow);
+    void player.current?.playFromTap(card.translated, card.to, card.id, outputPrefs.voices[card.to], outputPrefs.slow);
   }
   async function copy(value: string) {
     try {
@@ -755,6 +822,10 @@ function App() {
           </div>
         </header>
         <main id="main">
+          {updateAvailable && <div className="notice app-update" role="status">
+            <span>A new version is ready. Your saved words and downloads will stay.</span>
+            <button className="secondary compact" disabled={inputBusy || !!speechId || !!progress} onClick={() => reloadWithDraft(text)}>Update app</button>
+          </div>}
           <div className="page-heading">
             <div>
               <div className="eyebrow">YOUR POCKET TRAVEL COMPANION</div>
@@ -902,8 +973,7 @@ function App() {
                     <div className="voice-option-actions">
                       <label className="slow-toggle"><input type="checkbox" checked={slow} disabled={inputBusy} onChange={(e) => setSlow(e.target.checked)} />Slower speech</label>
                       <button className="text-button" disabled={inputBusy || !selectedVoice} onClick={() => {
-                        player.current?.prime(to, outputPrefs.voices[to]);
-                        void player.current?.play({ en: "Hello. Your English voice is ready.", es: "Hola. Esta es la voz en español.", zh: "你好，这是中文语音。" }[to], to, "voice-test", outputPrefs.voices[to], slow);
+                        void player.current?.playFromTap({ en: "Hello. Your English voice is ready.", es: "Hola. Esta es la voz en español.", zh: "你好，这是中文语音。" }[to], to, "voice-test", outputPrefs.voices[to], slow);
                       }}>Test voice</button>
                       <button className="text-button" disabled={inputBusy} onClick={() => { player.current?.stop(); setVoices(getSpeechVoices(true)); }}>Refresh voices</button>
                     </div>
@@ -916,6 +986,7 @@ function App() {
                   key={`${from}-${to}`}
                   lang={from}
                   installed={voiceReady}
+                  packId={selectedInputPack?.id}
                   checking={checkingPacks}
                   disabled={working || checkingPacks}
                   active={!modal}
@@ -927,6 +998,17 @@ function App() {
                   onTranslate={translateRecording}
                   onCancel={() => { cancelProcessing(); player.current?.stop(); }}
                 />
+                <details className="recognition-options">
+                  <summary>Speech recognition <span>{selectedInputPack?.name || "Choose a speech pack"}</span></summary>
+                  <label className="voice-select-label">Recognition model
+                    <select aria-label="Recognition model" value={voicePacks.some(p => p.id === inputModel && p.languages.includes(from)) ? inputModel : "auto"} disabled={inputBusy} onChange={e => setInputModel(e.target.value)}>
+                      <option value="auto">Recommended for {name(from)}</option>
+                      {voicePacks.filter(p => p.languages.includes(from)).map(p => <option key={p.id} value={p.id} disabled={!installed.includes(p.id)}>{p.name}{installed.includes(p.id) ? "" : " · download first"}</option>)}
+                    </select>
+                  </label>
+                  <p className="fineprint">For quicker Mandarin and English recognition, download Fast Chinese & English speech. Enhanced Spanish speech is a larger, slower option. The compact pack is faster for Spanish and uses less storage.</p>
+                  <button className="text-button" disabled={inputBusy} onClick={() => setModal("packs")}>Manage speech packs</button>
+                </details>
                 <textarea
                   lang={from}
                   aria-label="Text to translate"
@@ -1347,9 +1429,9 @@ function App() {
                         : "Open while online and wait for the offline kit to finish.",
                     },
                     {
-                      done: installed.some((id) => id !== voicePack.id),
+                      done: packs.some(p => installed.includes(p.id)),
                       title: "Download your languages",
-                      body: `${installed.filter((id) => id !== voicePack.id).length} of 4 language packs installed. Each direction is a separate pack.`,
+                      body: `${packs.filter(p => installed.includes(p.id)).length} of 4 language packs installed. Each direction is a separate pack.`,
                     },
                     {
                       done: data.bookmarks.length + data.cards.length > 0,
@@ -1362,9 +1444,9 @@ function App() {
                       body: "Turn on airplane mode, close and reopen the app, then translate a new sentence.",
                     },
                     {
-                      done: voiceReady,
+                      done: !!chooseInputPack(from, installed, inputModel) && !!chooseInputPack(to, installed, inputModel),
                       title: "Prepare voice input (optional)",
-                      body: "One 80 MB voice pack covers all three languages. Test a short recording in airplane mode.",
+                      body: "Choose a speech pack for your conversation languages. Test a short recording and spoken translation in airplane mode.",
                     },
                   ].map((item, i) => (
                     <div className="checklist-item" key={i}>
@@ -1488,6 +1570,7 @@ function App() {
             </section>
           )}
           <footer>
+            <span className="app-version">Version {APP_VERSION}</span>
             <span>
               <MessageCircle size={16} />
               Made for the moments between places.
@@ -1556,19 +1639,20 @@ function App() {
             </p>
           )}
           <h3 className="modal-subheading">Speak your own words</h3>
-          <p className="muted">One voice pack covers English, Chinese, and Spanish. Tap Speak, say a short sentence, then tap Translate & play to hear the answer. Both texts are kept. Recordings finish automatically at 20 seconds; audio stays on this device and is discarded after use.</p>
+          <p className="muted">Choose a speech pack below. Recommended mode automatically uses Fast speech for Mandarin and English, and Enhanced speech for Spanish. Tap Speak, then Translate & play when finished. Audio stays on this device and is discarded after use.</p>
           <div className="pack-list voice-pack-list">
-            <div className="pack">
+            {voicePacks.map(p => <div className="pack" key={p.id}>
               <div>
-                <h4>{voicePack.name}</h4>
-                <span>{voiceReady ? "Downloaded · available offline" : "~80 MB · all three languages · free"}</span>
+                <h4>{p.name}</h4>
+                <span>{installed.includes(p.id) ? "Downloaded · available offline" : `~${Math.round(packFiles(p).reduce((n, f) => n + f.size, 0) / 1e6)} MB · free`}</span>
+                <p className="fineprint">{p.description}</p>
               </div>
-              {voiceReady ? (
-                <button className="icon-button" aria-label="Remove Offline voice input" disabled={!!progress || inputBusy} onClick={() => remove(voicePack.id)}><Trash2 size={18} /></button>
+              {installed.includes(p.id) ? (
+                <button className="icon-button" aria-label={`Remove ${p.name}`} disabled={!!progress || inputBusy} onClick={() => remove(p.id)}><Trash2 size={18} /></button>
               ) : (
-                <button className="secondary compact" aria-label="Download Offline voice input" disabled={checkingPacks || !!progress || !online || inputBusy} onClick={() => download(voicePack.id)}><Download size={17} />{progress?.id === voicePack.id ? "Downloading" : "Download"}</button>
+                <button className="secondary compact" aria-label={`Download ${p.name}`} disabled={checkingPacks || !!progress || !online || inputBusy} onClick={() => download(p.id)}><Download size={17} />{progress?.id === p.id ? "Downloading" : "Download"}</button>
               )}
-            </div>
+            </div>)}
           </div>
           <h3 className="modal-subheading">Translate your own words</h3>
           <p className="muted">
@@ -1680,6 +1764,7 @@ function App() {
             </button>
           </div>
           <div className="recovery-controls">
+            <button className="text-button" disabled={!online || checkingUpdate || inputBusy} onClick={checkForUpdates}>{checkingUpdate ? "Checking for updates…" : "Check for app updates"}</button>
             <button
               className="text-button"
               disabled={!online || repairing}
@@ -1768,7 +1853,7 @@ function App() {
               The {phrases.length} built-in phrases, saved cards, and trip
               details work after this app finishes saving its files. Free-text
               translation needs the relevant downloaded language packs. Chinese
-              ↔ Spanish goes through English. Voice input needs the separate 80 MB voice pack; it also runs offline.
+              ↔ Spanish goes through English. Voice input needs a downloaded speech pack (80–252 MB), and also runs offline.
             </p>
           </div>
           <div className="instruction">
@@ -1800,7 +1885,7 @@ function App() {
               Browser data can be removed by your device. Export a backup of
               important cards. Listen uses only local system voices; if a
               language voice is missing, use Show card or download a voice in
-              device settings. Speak uses a downloaded Whisper model on this device. Microphone permission is requested only when you tap Speak. Recordings are kept in memory, never uploaded or saved, and discarded after transcription or cancellation. Review the recognized words before translating.
+              device settings. Speak uses a downloaded SenseVoice or Whisper model on this device. Microphone permission is requested only when you tap Speak. Recordings are kept in memory, never uploaded or saved, and discarded after transcription or cancellation. Both texts stay visible so you can correct any recognition error and translate again.
             </p>
           </div>
           <div className="instruction">
@@ -1809,7 +1894,7 @@ function App() {
               OPUS-MT by the Helsinki-NLP team, converted to ONNX by Xenova.
               Chinese → English uses the upstream CC BY 4.0 model; the other
               three directions use Apache 2.0 models. No model weights were
-              modified. Voice input uses OpenAI Whisper base, converted by Xenova (Apache 2.0 model distribution; MIT upstream implementation). Models are downloaded from Hugging Face.
+              modified. Speech recognition uses SenseVoice Small by Alibaba Group / Tongyi Lab, converted by the sherpa-onnx project (FunASR model license); OpenAI Whisper Small converted by ONNX Community; and Whisper Base converted by Xenova. The compact and enhanced Whisper distributions declare Apache 2.0. Models are downloaded unchanged from pinned Hugging Face revisions.
             </p>
             <p>
               <a

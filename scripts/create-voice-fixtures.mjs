@@ -9,5 +9,6 @@ for (const [lang, voice, text] of [
   ["en", "Samantha", "Could you bring me a bottle of water please?"],
   ["zh", "Tingting", "请问，去机场的巴士在哪里？"],
   ["es", "Mónica", "Quiero una botella de agua por favor."],
+  ["zh-price", "Tingting", "这个东西多少钱？"],
 ]) execFileSync("say", ["-v", voice, "-r", "150", "-o", `${directory}/${lang}.wav`, "--data-format=LEI16@16000", text]);
-console.log(`Created three local speech fixtures in ${directory}`);
+console.log(`Created four local speech fixtures in ${directory}`);

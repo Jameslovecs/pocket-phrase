@@ -1,0 +1,328 @@
+{
+  "date": "2026-12-09T22:20:21.366Z",
+  "url": "http://127.0.0.1:4177",
+  "browser": "Chrome on macOS",
+  "conditions": "Network disabled before fresh reload. Native WASM inference. Synthetic speech, not human microphones or an accent benchmark. Loading reported separately from warm recognition.",
+  "cases": [
+    {
+      "model": "voice",
+      "id": "zh-price",
+      "lang": "zh",
+      "expected": "这个东西多少钱？",
+      "text": "這個東西多少錢?",
+      "ms": 4131.600000008941,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "zh-water",
+      "lang": "zh",
+      "expected": "我想要一杯不加冰的水。",
+      "text": "我想要一杯補嘉賓的水",
+      "ms": 4522.0999999940395,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "zh-room",
+      "lang": "zh",
+      "expected": "我们的房间在十二楼，房号是一二零八。",
+      "text": "我們的房間在12樓,房號是一二零吧。",
+      "ms": 5429.899999991059,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "zh-allergy",
+      "lang": "zh",
+      "expected": "我对花生过敏，请不要放花生。",
+      "text": "我對花生過敏,請不要放花生。",
+      "ms": 6006.300000011921,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "zh-airport",
+      "lang": "zh",
+      "expected": "请问，去机场的巴士在哪里？",
+      "text": "請問,去機場的巴士在哪裡?",
+      "ms": 3594.7999999970198,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "zh-boarding",
+      "lang": "zh",
+      "expected": "这艘邮轮最晚几点登船？",
+      "text": "这艘油轮最完几点灯船",
+      "ms": 3877.9000000059605,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "zh-ticket",
+      "lang": "zh",
+      "expected": "我需要两张明天去巴塞罗那的车票。",
+      "text": "我需要兩張明天去巴賽羅納的車票。",
+      "ms": 4179,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "zh-window",
+      "lang": "zh",
+      "expected": "我没有预订，可以安排一个靠窗的座位吗？",
+      "text": "我沒有預定,可以安排一個靠窗的座位嗎?",
+      "ms": 3661.7000000029802,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "en-water",
+      "lang": "en",
+      "expected": "Could you bring me a bottle of water please?",
+      "text": "Could you bring me a bottle of water please?",
+      "ms": 3382.7999999970198,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "en-baggage",
+      "lang": "en",
+      "expected": "My suitcase has not arrived. Where is the baggage service desk?",
+      "text": "My suitcase has not arrived, whereas the baggage service desk",
+      "ms": 4092.5999999940395,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "en-checkout",
+      "lang": "en",
+      "expected": "Can we check out at two in the afternoon?",
+      "text": "can we check out a two in the afternoon?",
+      "ms": 3817.199999988079,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "en-bill",
+      "lang": "en",
+      "expected": "There is a mistake on the bill. I ordered only one coffee.",
+      "text": "There is a mistake on the bill, I ordered only one coffee.",
+      "ms": 3751.6000000089407,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "es-water",
+      "lang": "es",
+      "expected": "Quiero una botella de agua por favor.",
+      "text": "Quiero una botella de agua por favor",
+      "ms": 3497.0999999940395,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "es-ticket",
+      "lang": "es",
+      "expected": "Necesito dos billetes para el autobús de mañana.",
+      "text": "Necesito dos billetes para el autobús de mañana.",
+      "ms": 3762.800000011921,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "es-room",
+      "lang": "es",
+      "expected": "La llave de mi habitación no funciona.",
+      "text": "la llave de mi habitación no funciona.",
+      "ms": 3497.2000000029802,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice",
+      "id": "es-boarding",
+      "lang": "es",
+      "expected": "¿A qué hora tenemos que volver al barco?",
+      "text": "¿A qué hora tenemos que volver al barco?",
+      "ms": 3872.9000000059605,
+      "loadMs": 1385.5,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "zh-price",
+      "lang": "zh",
+      "expected": "这个东西多少钱？",
+      "text": "这个东西多少钱？",
+      "ms": 563.1000000089407,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "zh-water",
+      "lang": "zh",
+      "expected": "我想要一杯不加冰的水。",
+      "text": "我想要一杯不加冰的水。",
+      "ms": 645.4000000059605,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "zh-room",
+      "lang": "zh",
+      "expected": "我们的房间在十二楼，房号是一二零八。",
+      "text": "我们的房间在12楼，房号是1208。",
+      "ms": 1068.7000000029802,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "zh-allergy",
+      "lang": "zh",
+      "expected": "我对花生过敏，请不要放花生。",
+      "text": "我对花生过敏，请不要放花生。",
+      "ms": 1023.8000000119209,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "zh-airport",
+      "lang": "zh",
+      "expected": "请问，去机场的巴士在哪里？",
+      "text": "请问去机场的巴士在哪里？",
+      "ms": 877,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "zh-boarding",
+      "lang": "zh",
+      "expected": "这艘邮轮最晚几点登船？",
+      "text": "这艘游轮最晚几点登船。",
+      "ms": 725.5,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "zh-ticket",
+      "lang": "zh",
+      "expected": "我需要两张明天去巴塞罗那的车票。",
+      "text": "我需要两张明天去巴塞罗那的车票。",
+      "ms": 907.9000000059605,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "zh-window",
+      "lang": "zh",
+      "expected": "我没有预订，可以安排一个靠窗的座位吗？",
+      "text": "我没有预定，可以安排一个靠窗的座位吗？",
+      "ms": 978.5,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "en-water",
+      "lang": "en",
+      "expected": "Could you bring me a bottle of water please?",
+      "text": "Could you bring me a bottle of water, please?",
+      "ms": 606,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "en-baggage",
+      "lang": "en",
+      "expected": "My suitcase has not arrived. Where is the baggage service desk?",
+      "text": "My suitcase has not arrived, where is the baggage service desk.",
+      "ms": 983.2000000029802,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "en-checkout",
+      "lang": "en",
+      "expected": "Can we check out at two in the afternoon?",
+      "text": "Can we check out a two in the afternoon.",
+      "ms": 597.2999999970198,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-zh-en",
+      "id": "en-bill",
+      "lang": "en",
+      "expected": "There is a mistake on the bill. I ordered only one coffee.",
+      "text": "There is a mistake on the bill; I ordered only one coffee.",
+      "ms": 868.4000000059605,
+      "loadMs": 984.7000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-accurate",
+      "id": "es-water",
+      "lang": "es",
+      "expected": "Quiero una botella de agua por favor.",
+      "text": "Quiero una botella de agua por favor.",
+      "ms": 12869.70000000298,
+      "loadMs": 2436.2000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-accurate",
+      "id": "es-ticket",
+      "lang": "es",
+      "expected": "Necesito dos billetes para el autobús de mañana.",
+      "text": "Necesito dos billetes para el autobús de mañana.",
+      "ms": 12219.90000000596,
+      "loadMs": 2436.2000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-accurate",
+      "id": "es-room",
+      "lang": "es",
+      "expected": "La llave de mi habitación no funciona.",
+      "text": "La llave de mi habitación no funciona.",
+      "ms": 12137.199999988079,
+      "loadMs": 2436.2000000029802,
+      "offline": true
+    },
+    {
+      "model": "voice-accurate",
+      "id": "es-boarding",
+      "lang": "es",
+      "expected": "¿A qué hora tenemos que volver al barco?",
+      "text": "¿A qué hora tenemos que volver al barco?",
+      "ms": 12030.5,
+      "loadMs": 2436.2000000029802,
+      "offline": true
+    }
+  ]
+}

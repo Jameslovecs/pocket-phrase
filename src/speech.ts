@@ -92,6 +92,14 @@ export class LocalSpeechPlayer {
     this.update(idlePlayback);
   }
 
+  /** Replay already has the final text and a user gesture. Do not queue and
+   * immediately cancel a silent primer: iOS may cancel the following speech. */
+  playFromTap(text: string, lang: Lang, id: string, preferred = "", slow = false) {
+    this.stop();
+    try { this.channel = speechChannel(true); } catch { this.channel = undefined; }
+    return this.play(text, lang, id, preferred, slow);
+  }
+
   /** Called directly by the user's final tap, after microphone tracks stop.
    * Safari grants subsequent async speech for the session after a gesture speak.
    * Empty text + zero volume authorizes output without speaking filler words.
@@ -106,6 +114,7 @@ export class LocalSpeechPlayer {
       const primer = new this.channel.Utterance("");
       primer.voice = voice; primer.lang = voice.lang; primer.volume = 0;
       this.utterance = primer;
+      primer.onend = () => { if (this.utterance === primer) { this.utterance = null; clearTimeout(this.timer); } };
       this.channel.synthesis.speak(primer);
       this.timer = setTimeout(() => { if (this.utterance === primer) this.stop(); }, 500);
     } catch { this.stop(); }

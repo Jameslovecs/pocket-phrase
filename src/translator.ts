@@ -2,11 +2,15 @@ import type { Lang } from "./phrases";
 let worker: Worker | undefined;
 let sequence = 0;
 let rejectActive: ((e: Error) => void) | undefined;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+export function cancelTranslation() { if (rejectActive) stopTranslation(); }
 export function stopTranslation() {
+  clearTimeout(idleTimer);
   worker?.terminate();
   worker = undefined;
-  rejectActive?.(new Error("Translation stopped."));
+  const reject = rejectActive;
   rejectActive = undefined;
+  reject?.(new Error("Translation stopped."));
 }
 export function translate(
   text: string,
@@ -14,6 +18,8 @@ export function translate(
   to: Lang,
   progress: (message: string) => void,
 ): Promise<string> {
+  clearTimeout(idleTimer);
+  if (rejectActive) stopTranslation();
   if (!worker)
     worker = new Worker(new URL("./translator.worker.ts", import.meta.url), {
       type: "module",
@@ -24,9 +30,10 @@ export function translate(
     const timeout = setTimeout(() => {
       stopTranslation();
     }, 120000);
-    const finish = () => {
+    const finish = (retain = false) => {
       clearTimeout(timeout);
       rejectActive = undefined;
+      if (retain) idleTimer = setTimeout(stopTranslation, 60000);
     };
     worker!.onerror = () => {
       finish();
@@ -42,7 +49,7 @@ export function translate(
       if (e.data.id !== id) return;
       if (e.data.type === "progress") progress(e.data.message);
       else if (e.data.type === "result") {
-        finish();
+        finish(true);
         resolve(e.data.text);
       } else {
         finish();
