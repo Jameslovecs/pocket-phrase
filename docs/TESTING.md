@@ -11,7 +11,9 @@ The voice update adds a real on-device Whisper base model, not the browser's net
 - **Actual offline speech recognition** runs in Chrome and WebKit using three synthetic macOS speech fixtures. Only microphone hardware is substituted; the AudioWorklet, sample-rate conversion, model download/cache, real Whisper inference, and resulting translation are exercised. The network is disabled before a fresh page reload and all recording/inference. See `voice-verification*.json` for exact recognized words, translations, and timing.
 - The native iPhone app builds with microphone and speech-recognition usage descriptions. It checks on-device support and requires on-device recognition; it does not fall back to Apple's network recognition.
 
-The small voice model can mishear words, and Chinese results may use traditional characters. These are narrow functional checks with clean synthetic audio, not an accent/noise benchmark. Physical microphone hardware, background interruptions on an iPhone, and native Apple speech downloads still need device validation.
+The live HTTPS deployment passed the three-language recording → transcript → translation flow with networking disabled in both Chrome and WebKit, at application commit `f7920b9e5b98b38b279665882c644dcbefe03e28`. GitHub’s clean Linux web job (10 unit tests and 45 browser checks) and macOS native build/data job both passed in [run 48400943815](https://github.com/Jameslovecs/pocket-phrase/actions/runs/48400943815). An additional public-site capture/cancel check used Chromium’s virtual microphone through the unmodified browser `getUserMedia` API; no physical microphone was used.
+
+The small voice model can mishear words, and Chinese results may use traditional characters. In the public synthetic Chinese example, it recognized 據 instead of 去; outputs are recorded verbatim. Review the transcript before translation. These are narrow functional checks with clean synthetic audio, not an accent/noise benchmark. Physical microphone hardware, background interruptions on an iPhone, and native Apple speech downloads still need device validation.
 
 ### Reproduce voice checks
 

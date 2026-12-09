@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-09T20:43:01.062Z",
-  "url": "http://127.0.0.1:4177",
+  "date": "2026-12-09T20:47:31.616Z",
+  "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
   "browser": "WebKit",
   "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking",
   "network": "Disabled before fresh reload, capture, and inference",
@@ -9,25 +9,26 @@
       "lang": "en",
       "spoken": "Could you bring me a bottle of water please?",
       "transcript": "Could you bring me a bottle of water please?",
-      "secondsAfterRecording": 7.65,
+      "secondsAfterRecording": 5.909,
       "offline": true,
       "translation": "¿Me traes una botella de agua, por favor?"
     },
     {
       "lang": "zh",
       "spoken": "请问，去机场的巴士在哪里？",
-      "transcript": "請問,去機場的巴士在哪裡?",
-      "secondsAfterRecording": 8.076,
+      "transcript": "請問,據機場的巴士在哪裡?",
+      "secondsAfterRecording": 5.487,
       "offline": true,
-      "translation": "Where's the bus to the airport?"
+      "translation": "Excuse me, where's the bus from the airport?"
     },
     {
       "lang": "es",
       "spoken": "Quiero una botella de agua por favor.",
       "transcript": "Quiero una botella de agua por favor.",
-      "secondsAfterRecording": 8.842,
+      "secondsAfterRecording": 6.586,
       "offline": true,
       "translation": "I want a bottle of water please."
     }
-  ]
+  ],
+  "testedApplicationCommit": "f7920b9e5b98b38b279665882c644dcbefe03e28"
 }
