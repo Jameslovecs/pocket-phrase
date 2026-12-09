@@ -2,7 +2,7 @@
 
 ## Static hosting
 
-Build using Node 22.18+ and `npm ci && npm run build`. Publish **only `dist/`** at the root of an HTTPS origin. Serve `/index.html` for the root; the app uses in-page navigation. Do not serve source files, `.git`, caches, or development tooling.
+Build using Node 22.18+ and `npm ci && npm run build`. Publish **only `dist/`** at the root of an HTTPS origin. Serve `/index.html` for the root (redirecting `/index.html` to `/` is also supported); the app uses in-page navigation. Do not serve source files, `.git`, caches, or development tooling.
 
 - `sw.js`: JavaScript, revalidate on each visit.
 - `assets/*`: hashed assets; immutable caching is fine.

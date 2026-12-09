@@ -32,7 +32,7 @@ Built-in phrases, saved translations, and machine translations are explicitly la
 
 ## Run locally
 
-Use **Node.js 22.18+** and npm.
+Use **Node.js 22.18+** and npm. The project skips unused ONNX Node/CUDA downloads via `.npmrc`; browser inference uses WebAssembly. If your package manager does not honor that project setting, set `ONNXRUNTIME_NODE_INSTALL_CUDA=skip` when installing.
 
 ```sh
 git clone https://github.com/Jameslovecs/pocket-phrase.git
