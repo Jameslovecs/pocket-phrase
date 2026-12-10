@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { voicePack, outputPacks, packs, packFiles } from "../src/packs";
+import { voicePack, streamingChinesePack, outputPacks, packs, packFiles } from "../src/packs";
 
 // These isolate UI/permission/cleanup paths. Model-state markers are test-only;
 // real-voice.mjs separately downloads and exercises the actual speech model offline.
@@ -146,6 +146,48 @@ async function recordTurn(page: Page, label = "Translate & play") {
   await page.getByRole("button", { name: label, exact: true }).click();
 }
 async function settings(page: Page) { await page.getByRole('button', { name: 'Translation settings' }).click(); }
+async function streamingConversation(page: Page, delay = 40) {
+  await outputDevice(page); await fakeMicrophone(page, false, true);
+  await page.route('**/audio/fast-worker.js', route => route.fulfill({ contentType: 'text/javascript', body: `self.onmessage = ({data}) => {
+    if (data.type === 'audio') self.postMessage({ id: data.id, type: 'partial', text: '洗手间在哪里' });
+    if (data.type === 'finish') setTimeout(() => self.postMessage({ id: data.id, type: 'result', text: '洗手间在哪里？' }), ${delay});
+  };` }));
+  await page.goto('/');
+  await page.evaluate(async packs => {
+    const cache = await caches.open('pocket-phrase-models-v1');
+    for (const pack of packs) for (const file of pack.files) await cache.put(`/models/${pack.id}/${pack.revision}/${file.name}`, new Response('UI test marker'));
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, [streamingChinesePack, ...outputPacks]);
+  await page.getByLabel('Source language').selectOption('zh');
+  await page.getByLabel('Target language').selectOption('en');
+  await expect(page.locator('.voice-caption')).toContainText('Offline voice ready');
+}
+test('streaming Mandarin shows partial words before one finish tap translates and plays', async ({ page }) => {
+  await streamingConversation(page);
+  await page.getByRole('button', { name: 'Speak in Chinese', exact: true }).click();
+  await expect(page.locator('.voice-message')).toHaveText('洗手间在哪里');
+  await expect(page.locator('.voice-time')).toContainText('1 /');
+  expect(await page.evaluate(() => (window as any).__tracks[0].readyState)).toBe('live');
+  await page.evaluate(() => { Cache.prototype.keys = () => { throw Error('A conversation turn must not enumerate every downloaded model file'); }; });
+  await page.getByRole('button', { name: 'Translate & play' }).click();
+  await expect(page.getByLabel('Text to translate')).toHaveValue('洗手间在哪里？');
+  await expect(page.locator('.translated-text')).toHaveText('Where is the restroom?');
+  await expect.poll(() => page.evaluate(() => (window as any).__spoken)).toEqual([{ text: 'Where is the restroom?', lang: 'en', volume: 1, micStopped: true }]);
+  await microphoneStopped(page);
+});
+test('cancelling a finishing stream preserves the draft and prevents late speech', async ({ page }) => {
+  await streamingConversation(page, 2500);
+  await page.getByLabel('Text to translate').fill('保留原来的文字');
+  await page.getByRole('button', { name: 'Speak in Chinese', exact: true }).click();
+  await expect(page.locator('.voice-time')).toContainText('1 /');
+  await page.getByRole('button', { name: 'Translate & play' }).click();
+  await expect(page.getByText('Recognizing speech', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel voice input' }).click();
+  await page.waitForTimeout(3000);
+  await expect(page.getByLabel('Text to translate')).toHaveValue('保留原来的文字');
+  expect(await page.evaluate(() => (window as any).__spoken)).toEqual([]);
+  await microphoneStopped(page);
+});
 test("one finish tap translates, plays local audio, retains text, and replays", async ({ page }) => {
   await outputDevice(page); await conversation(page);
   await page.getByLabel("Text to translate").fill("An older turn must not be appended.");

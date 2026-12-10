@@ -2150,3 +2150,5 @@ if (typeof process == 'object' && typeof process.versions == 'object' &&
 }
 
 globalThis.PocketOfflineRecognizer = OfflineRecognizer;
+
+globalThis.PocketOnlineRecognizer = OnlineRecognizer;

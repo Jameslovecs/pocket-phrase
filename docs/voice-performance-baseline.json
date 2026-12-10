@@ -1,0 +1,59 @@
+{
+  "version": "1.4.0",
+  "commit": "56569cbbb1f20433651cca0005ae978462c5605c",
+  "date": "2026-12-09T23:56:56.988Z",
+  "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
+  "browser": "WebKit",
+  "note": "Synthetic recordings on desktop WebKit. Finish click to actual audio playing event. Not physical iPhone timings; sequential runs, not controlled hardware benchmarking.",
+  "cases": [
+    {
+      "lang": "en",
+      "target": "zh",
+      "spoken": "Could you bring me a bottle of water please?",
+      "secondsAfterRecording": 6.335,
+      "secondsUntilAudioStarted": 8.179
+    },
+    {
+      "lang": "en",
+      "target": "es",
+      "spoken": "Could you bring me a bottle of water please?",
+      "secondsAfterRecording": 7.408,
+      "secondsUntilAudioStarted": 12.963
+    },
+    {
+      "lang": "zh",
+      "target": "en",
+      "spoken": "请问，去机场的巴士在哪里？",
+      "secondsAfterRecording": 7.498,
+      "secondsUntilAudioStarted": 13.944
+    },
+    {
+      "lang": "zh",
+      "target": "es",
+      "spoken": "请问，去机场的巴士在哪里？",
+      "secondsAfterRecording": 4.396,
+      "secondsUntilAudioStarted": 6.356
+    },
+    {
+      "lang": "es",
+      "target": "en",
+      "spoken": "Quiero una botella de agua por favor.",
+      "secondsAfterRecording": 7.723,
+      "secondsUntilAudioStarted": 13.376
+    },
+    {
+      "lang": "es",
+      "target": "zh",
+      "spoken": "Quiero una botella de agua por favor.",
+      "secondsAfterRecording": 6.405,
+      "secondsUntilAudioStarted": 12.2
+    },
+    {
+      "lang": "zh",
+      "target": "en",
+      "spoken": "这个东西多少钱？",
+      "secondsAfterRecording": 5.993,
+      "secondsUntilAudioStarted": 9.917
+    }
+  ]
+}

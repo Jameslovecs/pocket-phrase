@@ -81,18 +81,19 @@ page.on("pageerror", e => console.log("PAGE ERROR", e.message));
 page.on("console", m => { if (m.type() === "error") console.log("BROWSER", m.text().slice(0, 300)); });
 const report = [];
 try {
-  await page.goto(base);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
   await page.evaluate(async () => {
     const r = await navigator.serviceWorker.ready;
     await r.update();
     const w = r.installing || r.waiting;
     if (w && w.state !== "activated") await new Promise(resolve => w.addEventListener("statechange", () => { if (w.state === "activated") resolve(); }));
   });
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByText(`Version ${JSON.parse(await readFile('package.json', 'utf8')).version}`, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Offline kit", exact: true })).toHaveAttribute("data-offline-ready", "true", { timeout: 120000 });
   await page.getByRole("button", { name: "Offline kit", exact: true }).click();
   await page.getByText("Manage individual downloads", { exact: true }).click();
-  for (const name of ["Fast Chinese & English speech", "Offline voice input", "English audio", "Spanish audio", "Chinese audio", "English to Spanish", "Chinese to English", "Spanish to English", "English to Chinese"]) {
+  for (const name of ["Streaming Mandarin speech", "Fast English speech", "Offline voice input", "English audio", "Spanish audio", "Chinese audio", "English to Spanish", "Chinese to English", "Spanish to English", "English to Chinese"]) {
     const download = page.getByRole("button", { name: `Download ${name}`, exact: true });
     if (await download.count()) { console.log("Downloading", name); await download.click(); }
     await expect.poll(async () => {
@@ -107,7 +108,7 @@ try {
     localStorage.setItem("pocket-input-model", "auto"); localStorage.setItem("pocket-phrase-voice-output-v1", JSON.stringify({ enabled: true, slow: false, voices: { en: "", es: "", zh: "" } }));
   });
   await context.setOffline(true);
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   expect(await page.evaluate(() => navigator.onLine)).toBe(false);
   await expect(page.locator(".voice-caption")).toContainText("Offline voice ready", { timeout: 120000 });
   for (const item of cases) {

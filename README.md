@@ -8,20 +8,20 @@ This is a working installable web app, with an additional native iPhone source p
 
 ## Use it now
 
-1. Open the [live app](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.4.0) while online. The footer should show **Version 1.4.0**.
+1. Open the [live app](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.5.0) while online. The footer should show **Version 1.5.0**.
 2. Choose your two languages. Tap **Set up → Download languages** once to prepare translation, microphone recognition, and spoken audio for both sides. Keep the page open until it says **Ready offline**.
 3. Type a sentence; translation appears automatically after a short pause. Or tap **Speak**, say a short sentence, then tap **Translate & play**. No separate Done, Translate, or Play step is needed after recording.
 4. Tap the speaker to replay, or **Reply in…** to switch directions. Both texts are saved under **⋯ → History**. Phrasebook, saved cards, and trip details are also in that menu.
 5. Add the app to your home screen, open it while online, and prepare languages there. Before departure, enable airplane mode, disable Wi-Fi, reopen the app, and test a new spoken sentence.
 
-All three languages with the recommended voice models use about **956 MB** of model downloads plus **63 MB** of app files (about **971 MiB** total). Preparing just one pair uses less. Enhanced Spanish is an optional larger, slower download. Audio models are English 63 MB, Spanish 63 MB, and Chinese 33 MB; output no longer depends on installed system voices.
+All three languages with the recommended voice models use about **928 MB** of model downloads plus **63 MB** of app files (about **945 MiB** total). Preparing just one pair uses less. Enhanced Spanish is an optional larger, slower download. Audio models are English 63 MB, Spanish 63 MB, and Chinese 33 MB; output no longer depends on installed system voices.
 
-Existing downloads and history survive the [1.4 update link](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.4.0). Existing users need the new audio packs; **Set up** downloads only missing files. All downloads and hosting are free.
+Existing downloads and history survive the [1.5 update link](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.5.0). Existing users need the faster Mandarin/English packs and any missing audio packs; **Set up** downloads only missing files. All downloads and hosting are free.
 
 ## What you can do
 
 - Translate short sentences entirely on the device after language-pack download.
-- Speak with language-appropriate offline models: SenseVoice Small for Mandarin/English, Whisper Base for faster Spanish turns, with Whisper Small available as a larger optional model. Audio is processed locally, never uploaded or saved, and discarded after use. Finish a recording with one tap to translate and hear the answer. Transcripts remain editable; translation still needs its own language packs.
+- Speak with language-appropriate offline models: streaming Zipformer for Mandarin, Moonshine Tiny for English, and Whisper Base for Spanish. SenseVoice and Whisper Small remain optional alternatives. Audio is processed locally, never uploaded or saved, and discarded after use. Finish a recording with one tap to translate and hear the answer. Transcripts remain editable; translation still needs its own language packs.
 - Search all 114 bundled phrases in any of the three languages; filter by situation.
 - Voice output is on by default. Choose slower playback under **Translation settings**, turn automatic speech off when needed, and use **Play translation** to replay any result. Missing audio downloads or blocked playback show an actionable message while keeping the text.
 - Show large conversation cards, copy text, and listen using downloaded on-device neural voices.
@@ -76,7 +76,7 @@ npm run test:models -- https://pocket-phrase.jamesbonds520.chatgpt.site
 
 These tests disable networking, reload the page to discard the worker, and translate new sentences in all six directions. Reports are stored in `docs/model-verification*.json`. They are functional checks, not a translation-quality benchmark.
 
-To verify real offline microphone-to-text and speech-to-translation (about 956 MB for all recommended models):
+To verify real offline microphone-to-text and speech-to-translation (about 928 MB for all recommended models):
 
 ```sh
 npm run test:voice:fixtures  # macOS system voices; generates local WAV fixtures
@@ -110,7 +110,7 @@ The live site uses ChatGPT Sites. `.openai/hosting.json` identifies this deploym
 - Physical iPhone hardware and Android hardware have not been tested. Chrome and WebKit desktop engines have passed real offline inference tests; mobile viewport tests are layout/interaction checks, not mobile-hardware performance claims.
 - Low-memory devices may not load the translation engine. The phrasebook and saved cards remain the dependable fallback.
 - Browser storage can be evicted. Export a backup and test offline before a trip, especially after installing to the home screen or updating your browser.
-- Read-aloud needs the downloaded output language pack. Microphone input needs HTTPS, browser microphone permission, the separate voice pack, and enough free memory. It transcribes a completed short recording; live simultaneous interpretation and camera translation are not included. Recognition can mishear words, especially with background noise, accents, or names. Chinese transcription may use simplified or traditional characters; review the editable text.
+- Read-aloud needs the downloaded output language pack. Microphone input needs HTTPS, browser microphone permission, the separate voice pack, and enough free memory. Mandarin shows partial words while recording; translation starts after finishing the turn. Live simultaneous interpretation and camera translation are not included. Recognition can mishear words, especially with background noise, accents, or names. Chinese transcription may use simplified or traditional characters; review the editable text.
 - There is no account sync or automatic background download after closing the app.
 - This app cannot call emergency services or replace professional interpretation for critical decisions.
 
@@ -118,4 +118,4 @@ The live site uses ChatGPT Sites. `.openai/hosting.json` identifies this deploym
 
 React, TypeScript, Vite, a custom service worker, Cache Storage, Transformers.js, and ONNX Runtime Web. CPU WebAssembly inference runs in a Web Worker; no WebGPU requirement. The native app uses SwiftUI, Apple Translation, Apple Speech, and AVFoundation.
 
-Application code and authored phrase content: **MIT**. Model weights retain upstream licenses: **CC BY 4.0 for Chinese → English**, **Apache 2.0 for the other three directions**. Models are by Helsinki-NLP/OPUS-MT, converted to ONNX by Xenova. Voice recognition uses SenseVoice Small under the upstream FunASR model license and ONNX distributions of OpenAI Whisper Base/Small. Weights are downloaded unchanged from pinned revisions and are not committed to this repository. See [third-party notices](THIRD_PARTY_NOTICES.md).
+Application code and authored phrase content: **MIT**. Model weights retain upstream licenses: **CC BY 4.0 for Chinese → English**, **Apache 2.0 for the other three directions**. Models are by Helsinki-NLP/OPUS-MT, converted to ONNX by Xenova. Voice recognition uses Icefall Zipformer (Apache 2.0), Moonshine Tiny English (MIT), optional SenseVoice Small under the upstream FunASR model license, and ONNX distributions of OpenAI Whisper Base/Small. Weights are downloaded unchanged from pinned revisions and are not committed to this repository. See [third-party notices](THIRD_PARTY_NOTICES.md).

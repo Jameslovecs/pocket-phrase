@@ -25,13 +25,46 @@ function engine(packId: string) {
   selected = pack.id;
   worker = pack.engine === "sense"
     ? new Worker("/audio/sense-worker.js")
+    : pack.engine === "stream" || pack.engine === "moonshine"
+    ? new Worker("/audio/fast-worker.js")
     : new Worker(new URL("./voice.worker.ts", import.meta.url), { type: "module" });
   worker.onerror = () => stopTranscription();
   return worker;
 }
 function modelOptions(packId: string) {
   const pack = voicePacks.find(p => p.id === packId) || voicePack;
-  return { packId: pack.id, modelKey: fileKey(pack, "model.int8.onnx"), tokensKey: fileKey(pack, "tokens.txt") };
+  return { packId: pack.id, engine: pack.engine, files: pack.files.map(f => ({ name: f.name, key: fileKey(pack, f.name) })), modelKey: fileKey(pack, "model.int8.onnx"), tokensKey: fileKey(pack, "tokens.txt") };
+}
+export interface LiveRecognition { push: (audio: Float32Array, sampleRate: number) => void; finish: () => Promise<string> }
+/** Decode microphone frames as they arrive, so finishing only flushes the tail. */
+export function beginRecognition(packId: string, partial: (text: string) => void): LiveRecognition | undefined {
+  if (voicePacks.find(p => p.id === packId)?.engine !== "stream") return;
+  if (rejectActive) stopTranscription();
+  const current = engine(packId), id = ++sequence;
+  let ending = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const result = new Promise<string>((resolve, reject) => {
+    rejectActive = error => { clearTimeout(timer); rejectActive = undefined; reject(error); };
+    current.onerror = () => { if (worker === current) stopTranscription(); };
+    current.onmessage = ({ data }) => {
+      if (current !== worker || data.id !== id) return;
+      if (data.type === "partial") { if (!ending) partial(data.text); return; }
+      if (data.type === "result") {
+        clearTimeout(timer); rejectActive = undefined; keepWarm();
+        data.text?.trim() ? resolve(data.text.trim()) : reject(Error("No words could be recognized. Please try again."));
+      } else if (data.type === "error") { clearTimeout(timer); rejectActive = undefined; stopTranscription(); reject(Error("The speech engine could not finish. Try again or choose another speech pack.")); }
+    };
+  });
+  // A cancelled permission request may end the session before finish() awaits it.
+  void result.catch(() => {});
+  current.postMessage({ type: "begin", id, ...modelOptions(packId) });
+  return {
+    push(audio, sampleRate) { if (current === worker && !ending) current.postMessage({ type: "audio", id, audio, sampleRate }); },
+    finish() {
+      if (!ending) { ending = true; if (current === worker) { timer = setTimeout(stopTranscription, 30000); current.postMessage({ type: "finish", id }); } }
+      return result;
+    },
+  };
 }
 /** Prepare while the person is speaking; subsequent turns reuse the engine. */
 export function warmTranscription(packId: string) {

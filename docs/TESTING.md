@@ -1,17 +1,17 @@
 # Release verification
 
-Version 1.4.0, tested December 9, 2026. Final production reports are recorded after publication.
+Version 1.5.0, tested December 9–10, 2026. Final production reports are recorded after publication.
 
 ## Product checks
 
 - 18 unit tests: language routes and phrase coverage, backup validation, microphone resampling/silence handling, recording trimming, recognition selection, persistent playback preferences, valid PCM16 WAV encoding, and Chinese numeric speech preparation.
-- 78 browser checks across desktop Chrome, mobile Chrome, and mobile-sized desktop WebKit: automatic typed translation, one-finish recording flow, replay, audio off, slow settings, missing packs, blocked autoplay, cancellation and stale output, microphone cleanup, pause/retry download, offline reload, saved cards, history, backup safety, and old-service-worker upgrade/data retention.
+- 84 browser checks across desktop Chrome, mobile Chrome, and mobile-sized desktop WebKit: automatic typed translation, streaming partial words, cancelled streaming completion, one-finish recording flow, replay, audio off, slow settings, missing packs, blocked autoplay, cancellation and stale output, microphone cleanup, pause/retry download, offline reload, saved cards, history, backup safety, and old-service-worker upgrade/data retention.
 - UI tests substitute speech-model results and media events. They verify state/interaction, not acoustic accuracy. The separate real-model tests below do not mock inference or output media.
 - Production dependency audit: zero reported advisories at the time of this check.
 
 ## Real offline inference and playback
 
-`voice-verification.json` and `voice-verification-webkit.json` record seven complete turns per browser: all six directions plus “这个东西多少钱？”, and replay of that final result. Known WAV recordings are fed through the real microphone AudioWorklet pipeline. Network access is disabled before a fresh reload. SenseVoice/Whisper recognition, OPUS-MT translation, VITS/Piper synthesis, and native HTML media playback run locally. The tests disable browser system speech synthesis, inspect actual non-silent PCM samples, require advancing media time, and require a new completed output for every turn. They check microphone cleanup before playback. A silent primer or an earlier turn's event cannot satisfy those output assertions.
+`voice-verification.json` and `voice-verification-webkit.json` record seven complete turns per browser: all six directions plus “这个东西多少钱？”, and replay of that final result. Known WAV recordings are fed through the real microphone AudioWorklet pipeline. Network access is disabled before a fresh reload. Zipformer/Moonshine/Whisper recognition, OPUS-MT translation, VITS/Piper synthesis, and native HTML media playback run locally. The tests disable browser system speech synthesis, inspect actual non-silent PCM samples, require advancing media time, and require a new completed output for every turn. They check microphone cleanup before playback. A silent primer or an earlier turn's event cannot satisfy those output assertions.
 
 These are synthetic-speech tests on an 8 GB Mac. They do not measure a physical iPhone microphone, sound coming from an iPhone speaker, Bluetooth routing, Silent Mode, or real-world accents/noise. The compact Spanish model can substitute “Tiene” for “Quiero”; exact transcripts are retained. Success of a playback test does not certify semantic accuracy. Both texts remain editable. Cold loads and slower phones can still take several seconds; no fixed iPhone latency is promised.
 
@@ -36,10 +36,10 @@ npm run test:voice -- https://pocket-phrase.jamesbonds520.chatgpt.site
 POCKET_BROWSER=webkit npm run test:voice -- https://pocket-phrase.jamesbonds520.chatgpt.site
 ```
 
-Real tests download about 956 MB of recommended models. Run heavy model suites sequentially for meaningful timings. UI tests need Playwright Chrome/Chromium and WebKit. Linux CI substitutes only media/recognition in UI tests; it does not download and benchmark all models.
+Real tests download about 928 MB of recommended models. Run heavy model suites sequentially for meaningful timings. UI tests need Playwright Chrome/Chromium and WebKit. Linux CI substitutes only media/recognition in UI tests; it does not download and benchmark all models.
 
 ## Release boundaries
 
-The native iPhone source is unchanged by the 1.4 web update. There is no App Store/TestFlight binary. Physical iPhone validation and real-human accuracy evaluation remain unfinished. The live web app is the immediately available product.
+The native iPhone source is unchanged by the 1.4/1.5 web updates. There is no App Store/TestFlight binary. Physical iPhone validation and real-human accuracy evaluation remain unfinished. The live web app is the immediately available product.
 
 Old 1.2/1.3 audio reports observed system speech events, which did not establish audibility on the user's phone. Version 1.4 removes that output path entirely and generates audio files with separately downloaded voices. Source/runtime licenses are in THIRD_PARTY_NOTICES.md.

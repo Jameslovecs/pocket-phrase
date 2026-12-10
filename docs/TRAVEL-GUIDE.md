@@ -39,7 +39,7 @@ The app is free. It has no checkout or paid upgrade. Your carrier may charge for
 
 ## Speak instead of typing
 
-1. While online, choose your languages and use **Set up → Download languages**. Fast SenseVoice handles Mandarin/English; the compact Whisper model is preferred for Spanish. A larger Whisper model is available under individual downloads if needed. Wait for **Ready offline**.
+1. While online, choose your languages and use **Set up → Download languages**. Streaming Zipformer handles Mandarin while you speak; Moonshine handles English and compact Whisper handles Spanish. A larger Whisper model is available under individual downloads if needed. Wait for **Ready offline**.
 2. Select the language you will speak in the first selector. On iPhone, use Safari or the installed home-screen app, and grant microphone access when prompted.
 3. Tap **Speak**, say one short sentence in a quiet place, then tap **Translate & play**. This single tap stops recording, translates, and reads the translated sentence aloud. Recording ends and processes automatically after 20 seconds. You can cancel at any time; leaving the app also stops recording.
 4. Both the transcript and translation remain on screen and in **⋯ → History**. If recognition was wrong, edit the transcript; it translates again after a short pause. Your translation direction still needs its own pack. **Play translation** replays the answer. With **Voice output** off, the finish button says **Translate recording** and only produces text.
@@ -47,6 +47,6 @@ The app is free. It has no checkout or paid upgrade. Your carrier may charge for
 
 Audio stays on your device and is not saved. Processing may take longer on older phones. If permission was denied, enable the microphone for this website in browser settings. A missing/busy microphone or low-memory device leaves typing and the phrasebook available. Chinese speech may be transcribed with simplified or traditional characters. Always review names, numbers, and destinations.
 
-Voice output uses downloaded neural audio models. If automatic playback is blocked, tap the speaker next to the translation. Existing users upgrading from 1.3 need to download the new output packs once.
+Voice output uses downloaded neural audio models. If automatic playback is blocked, tap the speaker next to the translation. Existing users need the new Mandarin/English speech packs and any missing output packs once. Setup only downloads missing files. Older optional models are kept until you explicitly remove them in Offline kit.
 
 Before travel, test a **new spoken sentence** after enabling airplane mode, disabling Wi-Fi, and reopening the installed app. Physical iPhone hardware has not been verified by this release's automated desktop-browser tests.

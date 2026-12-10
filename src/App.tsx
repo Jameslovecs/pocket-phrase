@@ -273,7 +273,7 @@ function App() {
         .then(async (registration) => {
           const channel = new MessageChannel();
           channel.port1.onmessage = (e) => {
-            setOfflineReady(!!e.data.ready);
+            setOfflineReady(!!e.data.ready && e.data.appVersion === APP_VERSION);
             if (newerVersion(e.data.appVersion)) setUpdateAvailable(e.data.appVersion);
             if (!e.data.ready)
               setCacheError(
@@ -316,7 +316,7 @@ function App() {
     const inspect = async () => {
       try {
         const status = await shellStatus(navigator.serviceWorker.controller);
-        setOfflineReady(status.ready);
+        setOfflineReady(status.ready && status.appVersion === APP_VERSION);
         if (newerVersion(status.appVersion)) setUpdateAvailable(status.appVersion);
       } catch { /* The first install may still be in progress. */ }
     };
@@ -406,8 +406,8 @@ function App() {
         channel.port1.onmessage = (e) => {
           clearTimeout(timer);
           channel.port1.close();
-          setOfflineReady(!!e.data.ready);
-          e.data.ready
+          setOfflineReady(!!e.data.ready && e.data.appVersion === APP_VERSION);
+          e.data.ready && e.data.appVersion === APP_VERSION
             ? resolve()
             : reject(
                 new Error(
@@ -545,11 +545,9 @@ function App() {
       if (phrase) card = cardFrom(input, phrase[to], from, to, "phrase");
       else if (cached) card = { ...cached, id: crypto.randomUUID(), method: "saved", createdAt: Date.now() };
       else {
-        setStatus("Checking your language packs…");
-        const verified = await installedPacks().catch(() => []);
-        if (!current()) return false;
-        setInstalled(verified);
-        if (!readyFor(from, to, verified)) throw new Error("Download the language packs for this direction to translate your own words. Your recognized or typed text is kept below.");
+        // Use the installed-state snapshot; reopening Cache Storage for each
+        // turn adds seconds on WebKit. Model loading still verifies cache files.
+        if (!readyFor(from, to, installed)) throw new Error("Download the language packs for this direction to translate your own words. Your recognized or typed text is kept below.");
         setStatus("Translating on this device…");
         const translated = await translate(input, from, to, (message) => { if (current()) setStatus(message); });
         card = cardFrom(input, translated, from, to, "model", from !== "en" && to !== "en");
@@ -1224,7 +1222,7 @@ function App() {
                       {voicePacks.filter(p => p.languages.includes(from)).map(p => <option key={p.id} value={p.id} disabled={!installed.includes(p.id)}>{p.name}{installed.includes(p.id) ? "" : " · download first"}</option>)}
                     </select>
                   </label>
-                  <p className="fineprint">For quicker Mandarin and English recognition, download Fast Chinese & English speech. Enhanced Spanish speech is a larger, slower option. The compact pack is faster for Spanish and uses less storage.</p>
+                  <p className="fineprint">Streaming Mandarin recognizes while you speak. Fast English uses a compact Moonshine model. SenseVoice and Enhanced Spanish remain optional alternatives; they can take longer.</p>
                   <button className="text-button" disabled={inputBusy} onClick={() => setModal("packs")}>Manage speech packs</button>
                 </details>
         <button className="secondary full" onClick={() => setModal("packs")}><Download size={18} />Offline languages</button>
@@ -1270,7 +1268,7 @@ function App() {
           <h3 className="modal-subheading">Spoken audio</h3>
           <div className="pack-list">{outputPacks.map(p => <div className="pack" key={p.id}><div><h4>{p.name}</h4><span>{installed.includes(p.id) ? "Downloaded" : `~${Math.round(packFiles(p).reduce((n, f) => n + f.size, 0) / 1e6)} MB`}</span></div>{installed.includes(p.id) ? <button className="icon-button" aria-label={`Remove ${p.name}`} disabled={!!progress || inputBusy} onClick={() => remove(p.id)}><Trash2 size={18} /></button> : <button className="secondary compact" aria-label={`Download ${p.name}`} disabled={checkingPacks || !!progress || !online || inputBusy} onClick={() => download(p.id)}>Download</button>}</div>)}</div>
           <h3 className="modal-subheading">Speak your own words</h3>
-          <p className="muted">Choose a speech pack below. Fast speech is used for Mandarin and English. The compact pack is preferred for faster Spanish turns. Tap Speak, then Translate & play when finished. Audio stays on this device and is discarded after use.</p>
+          <p className="muted">Choose a speech pack below. Streaming Mandarin and Fast English are preferred for quick turns. The compact pack is preferred for faster Spanish turns. Tap Speak, then Translate & play when finished. Audio stays on this device and is discarded after use.</p>
           <div className="pack-list voice-pack-list">
             {voicePacks.map(p => <div className="pack" key={p.id}>
               <div>
@@ -1515,7 +1513,7 @@ function App() {
             <h3>Local data & audio</h3>
             <p>
               Browser data can be removed by your device. Export a backup of
-              important cards. Spoken output is generated locally with downloaded English, Chinese, or Spanish audio models, then played as an audio file. Download audio in Offline kit; no system voice is required. Speak uses a downloaded SenseVoice or Whisper model on this device. Microphone permission is requested only when you tap Speak. Recordings are kept in memory, never uploaded or saved, and discarded after transcription or cancellation. Both texts stay visible so you can correct any recognition error and translate again.
+              important cards. Spoken output is generated locally with downloaded English, Chinese, or Spanish audio models, then played as an audio file. Download audio in Offline kit; no system voice is required. Speak uses downloaded Zipformer, Moonshine, SenseVoice or Whisper models on this device. Mandarin can recognize while you speak; translation and playback start when you finish. Microphone permission is requested only when you tap Speak. Recordings are kept in memory, never uploaded or saved, and discarded after transcription or cancellation. Both texts stay visible so you can correct any recognition error and translate again.
             </p>
           </div>
           <div className="instruction">
@@ -1524,7 +1522,7 @@ function App() {
               OPUS-MT by the Helsinki-NLP team, converted to ONNX by Xenova.
               Chinese → English uses the upstream CC BY 4.0 model; the other
               three directions use Apache 2.0 models. No model weights were
-              modified. Speech recognition uses SenseVoice Small by Alibaba Group / Tongyi Lab, converted by the sherpa-onnx project (FunASR model license); OpenAI Whisper Small converted by ONNX Community; and Whisper Base converted by Xenova. The compact and enhanced Whisper distributions declare Apache 2.0. Models are downloaded unchanged from pinned Hugging Face revisions. Spoken output uses Piper Amy (English), Piper Davefx (Spanish), and Icefall AISHELL-3 VITS (Chinese). Their model and dataset licenses are separate from the app license.
+              modified. Speech recognition uses Icefall Zipformer (Apache 2.0), Moonshine Tiny English by Useful Sensors (MIT), SenseVoice Small by Alibaba Group / Tongyi Lab, converted by the sherpa-onnx project (FunASR model license); OpenAI Whisper Small converted by ONNX Community; and Whisper Base converted by Xenova. The compact and enhanced Whisper distributions declare Apache 2.0. Models are downloaded unchanged from pinned Hugging Face revisions. Spoken output uses Piper Amy (English), Piper Davefx (Spanish), and Icefall AISHELL-3 VITS (Chinese). Their model and dataset licenses are separate from the app license.
             </p>
             <p>
               <a

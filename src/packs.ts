@@ -55,7 +55,7 @@ export const senseVoicePack = {
   name: "Fast Chinese & English speech",
   revision: "2365baeacb507f821a0c8120fcee3d484dba7a07",
   repository: "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
-  description: "Recommended for Mandarin & English · SenseVoice Small",
+  description: "Alternative Mandarin & English model · SenseVoice Small · 240 MB",
   languages: ["zh", "en"] as Lang[],
   engine: "sense" as const,
   files: [
@@ -81,7 +81,21 @@ export const accurateVoicePack = {
     { name: "onnx/decoder_model_merged_quantized.onnx", size: 156750845 },
   ],
 };
-export const voicePacks = [senseVoicePack, voicePack, accurateVoicePack];
+export const streamingChinesePack = {
+  id: "voice-stream-zh", name: "Streaming Mandarin speech", engine: "stream" as const,
+  description: "Fast conversation · recognizes while you speak · Zipformer",
+  languages: ["zh"] as Lang[], repository: "csukuangfj/sherpa-onnx-streaming-zipformer-zh-int8-2025-06-30",
+  revision: "a65c41b60ff6b0a4da38b0e64eabf038861c2318",
+  files: [{ name: "encoder.int8.onnx", size: 161141793 }, { name: "decoder.onnx", size: 5165083 }, { name: "joiner.int8.onnx", size: 1033416 }, { name: "tokens.txt", size: 20628 }],
+};
+export const fastEnglishPack = {
+  id: "voice-fast-en", name: "Fast English speech", engine: "moonshine" as const,
+  description: "Fast short turns · Moonshine Tiny · 44 MB",
+  languages: ["en"] as Lang[], repository: "csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27",
+  revision: "d1e6c30921780b8508d04b492dfb3ce8a51605d4",
+  files: [{ name: "encoder_model.ort", size: 13281600 }, { name: "decoder_model_merged.ort", size: 30412256 }, { name: "tokens.txt", size: 549350 }],
+};
+export const voicePacks = [streamingChinesePack, fastEnglishPack, senseVoicePack, voicePack, accurateVoicePack];
 export type VoicePack = (typeof voicePacks)[number];
 export function chooseInputPack(lang: Lang, installed: string[], preferred = "auto"): VoicePack | undefined {
   const available = voicePacks.filter(p => installed.includes(p.id) && p.languages.includes(lang));
@@ -95,7 +109,7 @@ export const outputPacks = [
 export type OutputPack = (typeof outputPacks)[number];
 export const allPacks = [...packs, ...voicePacks, ...outputPacks];
 export function conversationPacks(from: Lang, to: Lang) {
-  return [...new Set([...route(from, to), ...route(to, from), ...[from, to].map(lang => lang === "es" ? voicePack.id : senseVoicePack.id), ...[from, to].map(lang => `output-${lang}`)])];
+  return [...new Set([...route(from, to), ...route(to, from), ...[from, to].map(lang => lang === "es" ? voicePack.id : lang === "zh" ? streamingChinesePack.id : fastEnglishPack.id), ...[from, to].map(lang => `output-${lang}`)])];
 }
 export function packFiles(p: Pack | VoicePack | OutputPack) {
   if ("files" in p) return p.files;

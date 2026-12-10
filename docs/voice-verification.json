@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-09T22:29:21.872Z",
+  "date": "2026-12-09T23:54:39.190Z",
   "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
   "browser": "Chrome",
-  "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Native browser speech synthesis start/end events verified, speaker audibility not measured.",
+  "audio": "Synthetic macOS speech fed through a real AudioWorklet microphone pipeline; no inference mocking. Actual non-silent WAV samples, native media playback, advancing playback time, and completion verified. System speech synthesis disabled. Physical speaker audibility not measured.",
   "interaction": "Speak → Translate & play; no separate Translate or Play tap",
   "network": "Disabled before fresh reload, capture, and inference",
   "cases": [
@@ -11,159 +11,229 @@
       "target": "zh",
       "spoken": "Could you bring me a bottle of water please?",
       "transcript": "Could you bring me a bottle of water, please?",
-      "secondsAfterRecording": 0.984,
+      "secondsAfterRecording": 0.917,
       "offline": true,
       "translation": "能给我拿瓶水吗?",
       "voiceOutput": {
         "text": "能给我拿瓶水吗?",
-        "language": "zh-CN",
-        "local": true,
-        "voice": "Eddy (Chinese (China mainland))",
+        "language": "zh",
+        "engine": "local-wav",
+        "volume": 1,
+        "muted": false,
         "started": true,
         "ended": true,
-        "startedAt": 1796855288470,
-        "error": null
+        "startedAt": 1796860431442,
+        "error": null,
+        "pcm": {
+          "samples": 17317,
+          "sampleRate": 8000,
+          "duration": 2.164625,
+          "peak": 0.4903564453125,
+          "rms": 0.11897088492978922
+        },
+        "endPosition": 2.164625
       },
-      "secondsUntilAudioComplete": 5.367,
-      "secondsUntilAudioStarted": 3.084
+      "secondsUntilAudioComplete": 3.674,
+      "secondsUntilAudioStarted": 1.453
     },
     {
       "lang": "en",
       "target": "es",
       "spoken": "Could you bring me a bottle of water please?",
       "transcript": "Could you bring me a bottle of water, please?",
-      "secondsAfterRecording": 0.855,
+      "secondsAfterRecording": 0.828,
       "offline": true,
       "translation": "¿Me traes una botella de agua, por favor?",
       "voiceOutput": {
         "text": "¿Me traes una botella de agua, por favor?",
-        "language": "es-ES",
-        "local": true,
-        "voice": "Eddy (Spanish (Spain))",
+        "language": "es",
+        "engine": "local-wav",
+        "volume": 1,
+        "muted": false,
         "started": true,
         "ended": true,
-        "startedAt": 1796855295437,
-        "error": null
+        "startedAt": 1796860437979,
+        "error": null,
+        "pcm": {
+          "samples": 45056,
+          "sampleRate": 22050,
+          "duration": 2.043356009070295,
+          "peak": 0.8499755859375,
+          "rms": 0.15895578704704139
+        },
+        "endPosition": 2.043356
       },
-      "secondsUntilAudioComplete": 4.781,
-      "secondsUntilAudioStarted": 1.824
+      "secondsUntilAudioComplete": 3.499,
+      "secondsUntilAudioStarted": 1.402
     },
     {
       "lang": "zh",
       "target": "en",
       "spoken": "请问，去机场的巴士在哪里？",
       "transcript": "请问去机场的巴士在哪里？",
-      "secondsAfterRecording": 1.34,
+      "secondsAfterRecording": 1.323,
       "offline": true,
       "translation": "Where's the bus to the airport?",
       "voiceOutput": {
         "text": "Where's the bus to the airport?",
-        "language": "en-US",
-        "local": true,
-        "voice": "Samantha",
+        "language": "en",
+        "engine": "local-wav",
+        "volume": 1,
+        "muted": false,
         "started": true,
         "ended": true,
-        "startedAt": 1796855304225,
-        "error": null
+        "startedAt": 1796860445162,
+        "error": null,
+        "pcm": {
+          "samples": 31488,
+          "sampleRate": 16000,
+          "duration": 1.968,
+          "peak": 0.8499755859375,
+          "rms": 0.11632689167128923
+        },
+        "endPosition": 1.968
       },
-      "secondsUntilAudioComplete": 4.91,
-      "secondsUntilAudioStarted": 2.228
+      "secondsUntilAudioComplete": 3.59,
+      "secondsUntilAudioStarted": 1.518
     },
     {
       "lang": "zh",
       "target": "es",
       "spoken": "请问，去机场的巴士在哪里？",
       "transcript": "请问去机场的巴士在哪里？",
-      "secondsAfterRecording": 1.336,
+      "secondsAfterRecording": 1.332,
       "offline": true,
       "translation": "¿Dónde está el autobús al aeropuerto?",
       "voiceOutput": {
         "text": "¿Dónde está el autobús al aeropuerto?",
-        "language": "es-ES",
-        "local": true,
-        "voice": "Eddy (Spanish (Spain))",
+        "language": "es",
+        "engine": "local-wav",
+        "volume": 1,
+        "muted": false,
         "started": true,
         "ended": true,
-        "startedAt": 1796855312809,
-        "error": null
+        "startedAt": 1796860452552,
+        "error": null,
+        "pcm": {
+          "samples": 40684,
+          "sampleRate": 22050,
+          "duration": 1.845079365079365,
+          "peak": 0.8499755859375,
+          "rms": 0.1708058359651053
+        },
+        "endPosition": 1.845079
       },
-      "secondsUntilAudioComplete": 4.918,
-      "secondsUntilAudioStarted": 2.279
+      "secondsUntilAudioComplete": 3.605,
+      "secondsUntilAudioStarted": 1.697
     },
     {
       "lang": "es",
       "target": "en",
       "spoken": "Quiero una botella de agua por favor.",
-      "transcript": "Quiero una botella de agua por favor.",
-      "secondsAfterRecording": 14.043,
+      "transcript": "Quiero una botella de agua por favor",
+      "secondsAfterRecording": 3.355,
       "offline": true,
       "translation": "I want a bottle of water please.",
       "voiceOutput": {
         "text": "I want a bottle of water please.",
-        "language": "en-US",
-        "local": true,
-        "voice": "Samantha",
+        "language": "en",
+        "engine": "local-wav",
+        "volume": 1,
+        "muted": false,
         "started": true,
         "ended": true,
-        "startedAt": 1796855334016,
-        "error": null
+        "startedAt": 1796860460812,
+        "error": null,
+        "pcm": {
+          "samples": 36352,
+          "sampleRate": 16000,
+          "duration": 2.272,
+          "peak": 0.8499755859375,
+          "rms": 0.11717578884638577
+        },
+        "endPosition": 2.272
       },
-      "secondsUntilAudioComplete": 18.06,
-      "secondsUntilAudioStarted": 15.578
+      "secondsUntilAudioComplete": 6.298,
+      "secondsUntilAudioStarted": 3.967
     },
     {
       "lang": "es",
       "target": "zh",
       "spoken": "Quiero una botella de agua por favor.",
-      "transcript": "Quiero una botella de agua por favor.",
-      "secondsAfterRecording": 11.47,
+      "transcript": "Quiero una botella de agua por favor",
+      "secondsAfterRecording": 3.346,
       "offline": true,
       "translation": "我要一瓶水,谢谢",
       "voiceOutput": {
         "text": "我要一瓶水,谢谢",
-        "language": "zh-CN",
-        "local": true,
-        "voice": "Eddy (Chinese (China mainland))",
+        "language": "zh",
+        "engine": "local-wav",
+        "volume": 1,
+        "muted": false,
         "started": true,
         "ended": true,
-        "startedAt": 1796855351694,
-        "error": null
+        "startedAt": 1796860470102,
+        "error": null,
+        "pcm": {
+          "samples": 17046,
+          "sampleRate": 8000,
+          "duration": 2.13075,
+          "peak": 0.67755126953125,
+          "rms": 0.11766326782706653
+        },
+        "endPosition": 2.13075
       },
-      "secondsUntilAudioComplete": 15.274,
-      "secondsUntilAudioStarted": 12.546
+      "secondsUntilAudioComplete": 6.819,
+      "secondsUntilAudioStarted": 4.573
     },
     {
       "lang": "zh",
       "target": "en",
       "spoken": "这个东西多少钱？",
       "transcript": "这个东西多少钱？",
-      "secondsAfterRecording": 0.858,
+      "secondsAfterRecording": 0.829,
       "offline": true,
       "translation": "How much is this thing?",
       "voiceOutput": {
         "text": "How much is this thing?",
-        "language": "en-US",
-        "local": true,
-        "voice": "Samantha",
+        "language": "en",
+        "engine": "local-wav",
+        "volume": 1,
+        "muted": false,
         "started": true,
         "ended": true,
-        "startedAt": 1796855358419,
-        "error": null
+        "startedAt": 1796860475778,
+        "error": null,
+        "pcm": {
+          "samples": 25088,
+          "sampleRate": 16000,
+          "duration": 1.568,
+          "peak": 0.8499755859375,
+          "rms": 0.10464440429118115
+        },
+        "endPosition": 1.568
       },
-      "secondsUntilAudioComplete": 3.156,
-      "secondsUntilAudioStarted": 1.505,
+      "secondsUntilAudioComplete": 2.708,
+      "secondsUntilAudioStarted": 1.055,
       "manualReplay": {
         "text": "How much is this thing?",
-        "language": "en-US",
-        "local": true,
-        "voice": "Samantha",
+        "language": "en",
+        "engine": "local-wav",
+        "volume": 1,
+        "muted": false,
         "started": true,
         "ended": true,
-        "startedAt": 1796855360144,
-        "error": null
+        "startedAt": 1796860477488,
+        "error": null,
+        "pcm": {
+          "samples": 25088,
+          "sampleRate": 16000,
+          "duration": 1.568,
+          "peak": 0.8499755859375,
+          "rms": 0.10464440429118115
+        },
+        "endPosition": 1.568
       }
     }
-  ],
-  "applicationCommit": "4a29378f097b22e2e6d469bbbba5e19241f480ce",
-  "sitesVersion": 6
+  ]
 }

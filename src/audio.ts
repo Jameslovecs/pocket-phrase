@@ -77,6 +77,7 @@ export class MicrophoneRecorder {
     private onMeter: (seconds: number, level: number) => void,
     private onLimit: () => void,
     private onInterrupted: () => void,
+    private onSamples?: (samples: Float32Array, sampleRate: number) => void,
   ) {}
 
   async start() {
@@ -108,6 +109,7 @@ export class MicrophoneRecorder {
         const samples = data.samples.subarray(0, remaining);
         this.chunks.push(samples);
         this.samples += samples.length;
+        if (samples.length) this.onSamples?.(samples, context.sampleRate);
         let energy = 0;
         for (const sample of samples) energy += sample * sample;
         this.onMeter(this.samples / context.sampleRate, Math.min(1, Math.sqrt(energy / (samples.length || 1)) * 10));

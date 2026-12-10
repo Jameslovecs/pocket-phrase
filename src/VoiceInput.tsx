@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Download, LoaderCircle, Mic, Volume2, Languages, X } from "lucide-react";
 import { languages, type Lang } from "./phrases";
 import { MicrophoneRecorder, MAX_RECORDING_SECONDS, canRecordAudio, hasAudibleSpeech, microphoneError } from "./audio";
-import { installedPacks, voicePacks } from "./packs";
-import { transcribe, stopTranscription, warmTranscription } from "./voice";
+import { voicePacks } from "./packs";
+import { transcribe, stopTranscription, warmTranscription, beginRecognition, type LiveRecognition } from "./voice";
 
 type Phase = "idle" | "requesting" | "recording" | "transcribing" | "translating";
 export function VoiceInput({ lang, installed, packId, checking, disabled, active, voiceOutput, onGetPack, onBusy, onStart, onFinishTap, onTranslate, onCancel }: {
@@ -18,6 +18,7 @@ export function VoiceInput({ lang, installed, packId, checking, disabled, active
   const [seconds, setSeconds] = useState(0);
   const [level, setLevel] = useState(0);
   const recorder = useRef<MicrophoneRecorder | null>(null);
+  const live = useRef<LiveRecognition | undefined>(undefined);
   const operation = useRef<AbortController | null>(null);
   const job = useRef(0);
   const phaseRef = useRef<Phase>("idle");
@@ -34,6 +35,7 @@ export function VoiceInput({ lang, installed, packId, checking, disabled, active
     operation.current?.abort(); operation.current = null;
     recorder.current?.cancel(); recorder.current = null;
     stopTranscription(); callbacks.current.onCancel();
+    live.current = undefined;
     updatePhase("idle"); setMessage(note);
   }
   useEffect(() => {
@@ -79,15 +81,19 @@ export function VoiceInput({ lang, installed, packId, checking, disabled, active
       recorder.current = null;
       if (job.current !== id) return;
       if (!hasAudibleSpeech(audio)) throw new Error("No clear speech was heard. Speak closer to the microphone for at least a second, then try again.");
-      if (!packId || !(await installedPacks()).includes(packId)) throw new Error("The offline voice pack is missing. Open Offline kit and download it again.");
+      // Readiness is checked on open, visibility changes and download changes.
+      // Enumerating a large Cache Storage here stalls WebKit for several seconds.
+      // Workers verify every required model file when loading it.
+      if (!packId || !installed) throw new Error("The offline voice pack is missing. Open Offline kit and download it again.");
       if (job.current !== id) return;
-      const transcript = await transcribe(audio, lang, (text) => { if (job.current === id) setMessage(text); }, packId);
+      const transcript = live.current ? await live.current.finish() : await transcribe(audio, lang, (text) => { if (job.current === id) setMessage(text); }, packId);
+      live.current = undefined;
       if (job.current !== id) return;
       updatePhase("translating"); setMessage("Translating your words on this device…");
       const translated = await callbacks.current.onTranslate(transcript, signal);
       if (job.current === id) setMessage(translated ? "" : "Your recognized words are kept above.");
     } catch (e) {
-      if (job.current === id) { callbacks.current.onCancel(); setError(microphoneError(e)); setMessage(""); }
+      if (job.current === id) { stopTranscription(); live.current = undefined; callbacks.current.onCancel(); setError(microphoneError(e)); setMessage(""); }
     } finally {
       if (job.current === id) { operation.current = null; updatePhase("idle"); }
     }
@@ -101,20 +107,23 @@ export function VoiceInput({ lang, installed, packId, checking, disabled, active
     operation.current = new AbortController();
     setError(""); setMessage("Allow microphone access to start. Nothing is uploaded."); setSeconds(0); setLevel(0);
     updatePhase("requesting"); callbacks.current.onStart();
+    live.current = packId ? beginRecognition(packId, text => { if (job.current === id && phaseRef.current === "recording") setMessage(text); }) : undefined;
     const capture = new MicrophoneRecorder(
       (elapsed, volume) => { if (job.current === id) { setSeconds(elapsed); setLevel(volume); } },
       () => finishRef.current(),
       () => { if (job.current === id) cancel("The microphone was interrupted. Tap Speak to try again."); },
+      (samples, rate) => live.current?.push(samples, rate),
     );
     recorder.current = capture;
     try {
       await capture.start();
       if (job.current !== id) return;
-      if (packId) warmTranscription(packId);
+      if (packId && !live.current) warmTranscription(packId);
       updatePhase("recording");
       setMessage("Listening…");
     } catch (e) {
       if (job.current !== id) return;
+      stopTranscription(); live.current = undefined;
       recorder.current = null; operation.current = null;
       setError(microphoneError(e)); setMessage(""); updatePhase("idle");
     }

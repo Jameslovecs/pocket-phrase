@@ -1,3 +1,16 @@
+# Version 1.5.0 — faster voice turns
+
+- Mandarin recognition runs while recording with a 167 MB streaming Zipformer model. Finishing flushes the last half-second, with the original microphone sample rate preserved (including 48 kHz devices).
+- A 44 MB Moonshine Tiny English model replaces SenseVoice as the default when installed. Compact Whisper Base remains the Spanish default; slower models stay available under advanced settings.
+- One-button language setup selects the faster models and downloads only missing files. Existing downloads/history remain intact. The recommended three-language kit totals 928 MB of models plus about 63 MB of application files.
+- Removed full model-cache enumeration from recording completion and translation. In the WebKit trace this storage check alone took 3.4 seconds after finishing. Readiness checks remain on startup/return and download changes; workers validate model files when loading.
+- Offline readiness requires the cached shell to match the visible app version, preventing an older service worker from incorrectly marking an update ready.
+- Keeps the simplified 1.4 translator and actual offline WAV output. Mandarin shows partial text while you speak; one **Translate & play** finish tap produces both text and speech.
+
+These models can still mishear. The Spanish compact model is slower and can change words; the retained transcript remains editable. Desktop browser tests do not establish physical iPhone audibility or latency. See [TESTING.md](TESTING.md) for measured scope.
+
+---
+
 # Version 1.4.0 — simple conversation and local audio
 
 - One compact translator screen: language pair, editable input, translation, speaker, microphone. History, phrasebook, saved cards and trip details move to the menu.

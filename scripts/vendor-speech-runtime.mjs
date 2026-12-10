@@ -34,7 +34,7 @@ try {
   code = code.slice(0, fsStart) + browserFS + code.slice(fsEnd);
   await mkdir(destination, { recursive: true });
   await writeFile(join(destination, 'sherpa-onnx.js'), '// sherpa-onnx 2.0.4, Apache-2.0; browser MEMFS adaptation. See README.md.\n' + code);
-  await writeFile(join(destination, 'sherpa-onnx-asr.js'), await readFile(join(temporary, 'package/sherpa-onnx-asr.js'), 'utf8') + '\nglobalThis.PocketOfflineRecognizer = OfflineRecognizer;\n');
+  await writeFile(join(destination, 'sherpa-onnx-asr.js'), await readFile(join(temporary, 'package/sherpa-onnx-asr.js'), 'utf8') + '\nglobalThis.PocketOfflineRecognizer = OfflineRecognizer;\nglobalThis.PocketOnlineRecognizer = OnlineRecognizer;\n');
   await copyFile(join(temporary, 'package/sherpa-onnx-wasm-nodejs.wasm'), join(destination, 'sherpa-onnx.wasm'));
   console.log('Vendored sherpa-onnx 2.0.4. Model weights are not included.');
 } finally { await rm(temporary, { recursive: true, force: true }); }

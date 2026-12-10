@@ -38,6 +38,12 @@ Voice input downloads the quantized encoder and merged decoder of [Xenova/whispe
 
 Model authors do not endorse this app. “Enhanced” describes the larger recognition option, not guaranteed accuracy. A newer conversion date is not a newer trained model.
 
+## Recognition additions in 1.5
+
+- **Icefall streaming Zipformer large Mandarin**, trained by the Icefall/k2-fsa project on multiple Chinese speech datasets; unchanged INT8 conversion by csukuangfj. [Pinned distribution](https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-zh-int8-2025-06-30/tree/a65c41b60ff6b0a4da38b0e64eabf038861c2318), [upstream model and training recipe](https://huggingface.co/yuekai/icefall-asr-multi-zh-hans-zipformer-large). Distribution declares Apache 2.0. No weights are bundled in source or deployment archives.
+- **Moonshine Tiny English**, Useful Sensors / Moonshine AI, quantized sherpa-onnx conversion by csukuangfj. [Pinned distribution](https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27/tree/d1e6c30921780b8508d04b492dfb3ce8a51605d4). English models use MIT under the [upstream license](https://github.com/moonshine-ai/moonshine/blob/main/LICENSE), copied to `public/licenses/Moonshine-MIT-LICENSE.txt` with its explanation of separate legacy non-English model terms. We download unchanged weights and do not use those restricted non-English models.
+- Both run in the existing sherpa-onnx 2.0.4 binary. The wrapper now exports the online recognizer as well as the offline recognizer; `scripts/vendor-speech-runtime.mjs` reproduces that export. The combined runtime's linked GPL components and corresponding-source locations remain documented under `public/runtime/sherpa/README.md`.
+
 ## Offline spoken audio (1.4)
 
 Downloaded weights are unchanged, pinned in `src/packs.ts`, and not committed.

@@ -3,15 +3,25 @@
 The 114-entry travel phrasebook is not a recognition dictionary. Microphone
 audio is decoded by an acoustic/language model; the resulting text is then
 translated by a separate OPUS-MT model. Expanding the phrasebook cannot correct
-misheard Chinese. Version 1.3 upgraded speech recognition; version 1.4 simplifies conversation and replaces system voice output.
+misheard Chinese. Version 1.5 adds streaming Mandarin and compact English recognition; version 1.4 simplifies conversation and replaces system voice output.
 
 | Option | Actual model | Download | Intended use |
 | --- | --- | --- | --- |
-| Fast Chinese & English speech | Alibaba / Tongyi SenseVoice Small, INT8 ONNX | 240 MB | Recommended for Mandarin and English; non-autoregressive recognition |
-| Enhanced Spanish speech | OpenAI Whisper Small, quantized ONNX | 252 MB | Spanish recognition option |
-| Offline voice input | OpenAI Whisper Base, quantized ONNX | 80 MB | Compact alternative retained for existing users and smaller devices |
+| Streaming Mandarin speech | Icefall streaming Zipformer large, INT8 | 167 MB | Default Mandarin; processes frames while recording |
+| Fast English speech | Moonshine Tiny English, quantized ORT | 44 MB | Default English; short turns |
+| Offline voice input | OpenAI Whisper Base, quantized ONNX | 80 MB | Default Spanish; also supports English/Chinese |
+| Fast Chinese & English speech | Alibaba / Tongyi SenseVoice Small, INT8 | 240 MB | Optional alternative retained for existing users |
+| Enhanced Spanish speech | OpenAI Whisper Small, quantized ONNX | 252 MB | Optional slower Spanish model |
 
-Recommended mode prefers SenseVoice for Mandarin/English and compact Whisper Base for faster Spanish turns. An explicit advanced selection is respected. Whisper Small remains an optional slower Spanish model. The two recommended recognition packs total 319 MB; all translation directions add 478 MB, and the three audio models add 159 MB. The full recommended kit is 956 MB plus 63 MB of app assets (about 972 MiB total). A pair can be prepared with one button; downloads still require an explicit tap.
+An explicit advanced selection is respected. All recommended recognition packs total 291 MB; four translation directions add 478 MB and three audio models add 159 MB. The full recommended kit is **927,862,584 bytes of models**, plus about 63 MB of app assets (about 945 MiB total). Existing optional models remain until removed explicitly; an upgraded device with old and new packs can use more than 1 GB. A pair can be prepared with one button; downloads still require an explicit tap.
+
+## Faster candidates evaluated for 1.5
+
+- [Streaming Mandarin Zipformer](https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-zh-int8-2025-06-30), revision `a65c41b60ff6b0a4da38b0e64eabf038861c2318`, is converted from Icefall's multi-Chinese streaming model. It processes audio during capture, instead of waiting for the entire turn. Eight clean synthetic clips took about 0.63–1.07 seconds each when decoded as whole clips in the desktop Chrome probe. Real conversation tests separately exercise chunked 48 kHz capture and completion.
+- [Moonshine Tiny English](https://huggingface.co/csukuangfj2/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27), revision `d1e6c30921780b8508d04b492dfb3ce8a51605d4`, took about 0.11–0.21 seconds per clean English clip after model preparation in desktop Chrome/WebKit probes. This is the non-streaming English model executed by sherpa-onnx, not the newer official Moonshine streaming WASM SDK.
+- These small probes do not prove higher general accuracy. Zipformer misheard 最晚 as 最顽 in the cruise-boarding sample; Moonshine changed “at two” to “a two” in one English sample. Alternative models and transcript correction remain available.
+- The faster Kroko Spanish streaming candidate changed “Quiero” to “Tire” in the water request, so it was rejected. The selected Whisper Base can also mishear this phrase in full capture; it is not claimed to solve Spanish accuracy.
+- [Moonshine's current license matrix](https://github.com/moonshine-ai/moonshine/blob/main/docs/models/available-models.md) now lists streaming models in all available languages under MIT. Legacy non-English non-streaming models retain noncommercial terms. Its newer streaming browser SDK requires a different runtime and cross-origin isolation; it has not been enabled in this deployment. English Tiny's MIT terms are included in the repository.
 
 ## Why not just use the newest model?
 
@@ -66,11 +76,9 @@ included. Physical iPhone microphone/speaker behavior remains unverified.
 
 ## Performance changes independent of model quality
 
-Recognition starts preparing after microphone permission is granted, while
-the person records. A completed turn no longer destroys the engine. Engines
+Mandarin recognition starts with the Speak action and consumes captured frames while the person records. English and Spanish recognition prepare while recording. A completed turn no longer destroys the engine. Engines
 are reused between turns and released after 60 seconds idle or when leaving
-the page. Readiness checks enumerate cache keys rather than reopening every
-large model response. Translation uses greedy decoding instead of four beams. In `translation-benchmark.json`, all 18 sample outputs were identical under both settings. This small regression set does not prove equal quality for arbitrary sentences; beam search can differ elsewhere. That report includes cold-start costs and run-order effects, so its overall timing ratio is not an isolated decoding speedup. The app warms a selected translation direction and keeps two recently used directions loaded to avoid repeated loading during replies. It trims leading/trailing quiet recording edges, retaining padding and internal pauses.
+the page. Readiness checks enumerate cache keys on app open/return and download changes. They no longer run for each recording completion or translation: a WebKit trace measured 3.4 seconds in this check alone. Workers still require local files when loading models. Translation uses greedy decoding instead of four beams. In `translation-benchmark.json`, all 18 sample outputs were identical under both settings. This small regression set does not prove equal quality for arbitrary sentences; beam search can differ elsewhere. That report includes cold-start costs and run-order effects, so its overall timing ratio is not an isolated decoding speedup. The app warms a selected translation direction and keeps two recently used directions loaded to avoid repeated loading during replies. It trims leading/trailing quiet recording edges, retaining padding and internal pauses.
 
 Recognition is not guaranteed. Names, amounts, negations, and times should be
 checked in the retained transcript. Correcting text and translating again

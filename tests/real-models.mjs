@@ -1,7 +1,7 @@
 // Real, opt-in browser inference test. Downloads ~480 MB of public model weights.
 // No mocked inference, network responses, or installed-state markers.
 import { chromium, webkit, expect } from "@playwright/test";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 const base = process.argv[2] || "http://127.0.0.1:4177";
 const safari = process.env.POCKET_BROWSER === "webkit";
@@ -25,7 +25,7 @@ page.on("console", (m) => {
 });
 const report = [];
 try {
-  await page.goto(base);
+  await page.goto(base, { waitUntil: "domcontentloaded" });
   await page.evaluate(async () => {
     const r = await navigator.serviceWorker.ready;
     await r.update();
@@ -37,7 +37,8 @@ try {
         }),
       );
   });
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByText(`Version ${JSON.parse(await readFile('package.json', 'utf8')).version}`, { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Offline kit", exact: true }),
   ).toHaveAttribute("data-offline-ready", "true", { timeout: 120000 });
@@ -83,7 +84,7 @@ try {
   });
   // Disable the network and start a fresh page to discard the inference worker and page memory.
   await context.setOffline(true);
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(
     page.getByLabel("Text to translate"),
   ).toBeVisible();

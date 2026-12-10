@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
-import { chooseInputPack, voicePack, senseVoicePack, accurateVoicePack, installedPacks, packFiles } from '../src/packs';
+import { chooseInputPack, voicePack, senseVoicePack, accurateVoicePack, streamingChinesePack, fastEnglishPack, installedPacks, packFiles } from '../src/packs';
 
 afterEach(() => vi.unstubAllGlobals());
 describe('offline recognition selection and readiness', () => {
@@ -14,6 +14,10 @@ describe('offline recognition selection and readiness', () => {
     expect(chooseInputPack('es', all, senseVoicePack.id)?.id).toBe(voicePack.id);
     expect(chooseInputPack('zh', all, voicePack.id)?.id).toBe(voicePack.id);
     expect(chooseInputPack('zh', [voicePack.id])?.id).toBe(voicePack.id);
+    const fast = [...all, streamingChinesePack.id, fastEnglishPack.id];
+    expect(chooseInputPack('zh', fast)?.id).toBe(streamingChinesePack.id);
+    expect(chooseInputPack('en', fast)?.id).toBe(fastEnglishPack.id);
+    expect(chooseInputPack('zh', fast, senseVoicePack.id)?.id).toBe(senseVoicePack.id);
   });
   it('detects a missing model file without reading any large response bodies', async () => {
     vi.stubGlobal('location', { origin: 'https://example.test' });
