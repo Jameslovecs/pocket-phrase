@@ -1,13 +1,13 @@
 {
-  "date": "2026-12-09T23:54:08.280Z",
+  "date": "2026-12-10T00:20:11.429Z",
   "url": "https://pocket-phrase.jamesbonds520.chatgpt.site/",
-  "browser": "Chrome on macOS, mobile viewport",
-  "fromVersion": "1.3.0",
-  "toVersion": "1.4.0",
+  "browser": "Chrome on macOS",
+  "fromVersion": "1.4.0",
+  "toVersion": "1.5.0",
   "retainedHistory": true,
-  "method": "Opened recovery link from a real live 1.3 cached profile. Upgrade and retained history passed. Default load-event wait stalled on subsequent offline reload; a separate browser restart with DOMContentLoaded confirms 1.4 UI and typed translation offline.",
   "freshOfflineBrowserRestart": true,
   "automaticTypedPhraseTranslation": true,
-  "applicationCommit": "56569cbbb1f20433651cca0005ae978462c5605c",
-  "sitesVersion": 7
+  "method": "Opened the published recovery link from an actual live 1.4 cached profile. Required matching-version offline readiness, closed the browser, restarted with networking disabled, and verified 1.5 UI, retained history, and automatic typed phrase translation.",
+  "applicationCommit": "0caa2c6cf7dd9c312258059656e9ad05a60ea478",
+  "sitesVersion": 8
 }

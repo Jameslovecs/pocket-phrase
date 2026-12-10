@@ -10,38 +10,38 @@ const profile =
   (safari
     ? "/tmp/pocket-phrase-real-webkit"
     : "/tmp/pocket-phrase-real-model-browser");
+console.log('Launching', safari ? 'WebKit' : 'Chrome');
 const context = await (safari ? webkit : chromium).launchPersistentContext(
   profile,
   {
     ...(safari ? {} : { channel: "chrome" }),
     headless: true,
+    timeout: 45000,
     viewport: { width: 1440, height: 1050 },
   },
 );
 const page = context.pages()[0];
+console.log('Browser ready');
+page.setDefaultTimeout(30000);
 page.on("pageerror", (e) => console.log("PAGE ERROR:", e.message));
 page.on("console", (m) => {
   if (m.type() === "error") console.log("BROWSER:", m.text().slice(0, 400));
 });
 const report = [];
 try {
-  await page.goto(base, { waitUntil: "domcontentloaded" });
-  await page.evaluate(async () => {
-    const r = await navigator.serviceWorker.ready;
-    await r.update();
-    const w = r.installing || r.waiting;
-    if (w && w.state !== "activated")
-      await new Promise((resolve) =>
-        w.addEventListener("statechange", () => {
-          if (w.state === "activated") resolve();
-        }),
-      );
-  });
-  await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.getByText(`Version ${JSON.parse(await readFile('package.json', 'utf8')).version}`, { exact: true })).toBeVisible();
+  await context.setOffline(false);
+  const release = JSON.parse(await readFile('package.json', 'utf8')).version;
+  const entry = new URL(base); entry.searchParams.set('update', release);
+  // Exercise the app's own update path. Waiting for a separate update() promise
+  // races WebKit's automatic registration/update and can stall the test harness.
+  await page.goto(entry.href, { waitUntil: "domcontentloaded" });
+  console.log('App opened');
+  await expect(page.getByText(`Version ${release}`, { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Offline kit", exact: true }),
   ).toHaveAttribute("data-offline-ready", "true", { timeout: 120000 });
+  await expect(page.locator('.voice-caption')).not.toContainText('Checking offline voice');
+  console.log('Offline app ready; checking language downloads');
   await page.getByRole("button", { name: "Offline kit", exact: true }).click();
   await page.getByText("Manage individual downloads", { exact: true }).click();
   for (const label of [
@@ -143,6 +143,9 @@ try {
   console.log(
     "PASS: all six real translation directions after an offline reload.",
   );
+} catch (error) {
+  console.log('FAILED STATE:', await page.locator('body').innerText().catch(() => 'Page unavailable'));
+  throw error;
 } finally {
   await context.close();
 }

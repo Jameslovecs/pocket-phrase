@@ -1,3 +1,9 @@
+# Version 1.5.1 — translate safely during startup
+
+Typing immediately after reopening now waits for the initial downloaded-language scan, then translates automatically. Manual translation waits for that scan too. Installing a missing language pack retries an unchanged typed sentence automatically. This fixes a false “download language packs” error that could remain visible after readiness completed, without reintroducing a storage scan on every conversation turn.
+
+---
+
 # Version 1.5.0 — faster voice turns
 
 - Mandarin recognition runs while recording with a 167 MB streaming Zipformer model. Finishing flushes the last half-second, with the original microphone sample rate preserved (including 48 kHz devices).

@@ -287,3 +287,22 @@ test('typing stays editable during inference and cancels the obsolete translatio
   expect(history).toHaveLength(1);
   expect(history[0].original).toBe('Meet at the new bridge.');
 });
+
+test('text entered during a slow startup scan translates when downloaded languages become ready', async ({ page }) => {
+  const pack = packs.find(p => p.id === 'en-es')!;
+  await page.addInitScript(async pack => {
+    const original = Cache.prototype.keys;
+    Cache.prototype.keys = async function(request, options) {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      return original.call(this, request, options);
+    };
+    const cache = await caches.open('pocket-phrase-models-v1');
+    for (const file of pack.files) await cache.put(`/models/${pack.id}/${pack.revision}/${file.name}`, new Response('UI test marker'));
+  }, { ...pack, files: packFiles(pack) });
+  await page.route(/\/assets\/translator\.worker-[^/]+\.js/, route => route.fulfill({ contentType: 'text/javascript', body: `self.onmessage=({data})=>{if(data.type==='prepare')return;self.postMessage({id:data.id,type:'result',text:'Desayuno para la habitación 208.'});};` }));
+  await page.goto('/');
+  await page.getByLabel('Text to translate').fill('Please bring breakfast to room 208.');
+  await expect(page.getByRole('button', { name: 'Translate', exact: true })).toBeDisabled();
+  await expect(page.locator('.translated-text')).toHaveText('Desayuno para la habitación 208.');
+  await expect(page.locator('.translator-panel [role="alert"]')).toHaveCount(0);
+});

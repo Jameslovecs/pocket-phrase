@@ -8,7 +8,7 @@ This is a working installable web app, with an additional native iPhone source p
 
 ## Use it now
 
-1. Open the [live app](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.5.0) while online. The footer should show **Version 1.5.0**.
+1. Open the [live app](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.5.1) while online. The footer should show **Version 1.5.1**.
 2. Choose your two languages. Tap **Set up → Download languages** once to prepare translation, microphone recognition, and spoken audio for both sides. Keep the page open until it says **Ready offline**.
 3. Type a sentence; translation appears automatically after a short pause. Or tap **Speak**, say a short sentence, then tap **Translate & play**. No separate Done, Translate, or Play step is needed after recording.
 4. Tap the speaker to replay, or **Reply in…** to switch directions. Both texts are saved under **⋯ → History**. Phrasebook, saved cards, and trip details are also in that menu.
@@ -16,7 +16,7 @@ This is a working installable web app, with an additional native iPhone source p
 
 All three languages with the recommended voice models use about **928 MB** of model downloads plus **63 MB** of app files (about **945 MiB** total). Preparing just one pair uses less. Enhanced Spanish is an optional larger, slower download. Audio models are English 63 MB, Spanish 63 MB, and Chinese 33 MB; output no longer depends on installed system voices.
 
-Existing downloads and history survive the [1.5 update link](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.5.0). Existing users need the faster Mandarin/English packs and any missing audio packs; **Set up** downloads only missing files. All downloads and hosting are free.
+Existing downloads and history survive the [1.5 update link](https://pocket-phrase.jamesbonds520.chatgpt.site/?update=1.5.1). Existing users need the faster Mandarin/English packs and any missing audio packs; **Set up** downloads only missing files. All downloads and hosting are free.
 
 ## What you can do
 

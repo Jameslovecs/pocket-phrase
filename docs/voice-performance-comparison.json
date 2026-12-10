@@ -1,0 +1,63 @@
+{
+  "beforeVersion": "1.4.0",
+  "afterVersion": "1.5.0",
+  "beforeCommit": "56569cbbb1f20433651cca0005ae978462c5605c",
+  "afterCommit": "0caa2c6cf7dd9c312258059656e9ad05a60ea478",
+  "browser": "WebKit",
+  "metric": "Seconds from recording-finish click to real HTML media playing event",
+  "beforeDate": "2026-12-09T23:56:56.988Z",
+  "afterDate": "2026-12-10T00:22:03.059Z",
+  "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
+  "conditions": "Synthetic recordings, 8 GB development Mac, same WebKit engine and seven-case flow, network disabled before fresh reload. Sequential runs, not controlled phone benchmarks. Spanish text can be incorrect; this is timing/playback evidence, not accuracy certification.",
+  "cases": [
+    {
+      "source": "en",
+      "target": "zh",
+      "spoken": "Could you bring me a bottle of water please?",
+      "before": 8.179,
+      "after": 1.285
+    },
+    {
+      "source": "en",
+      "target": "es",
+      "spoken": "Could you bring me a bottle of water please?",
+      "before": 12.963,
+      "after": 1.256
+    },
+    {
+      "source": "zh",
+      "target": "en",
+      "spoken": "请问，去机场的巴士在哪里？",
+      "before": 13.944,
+      "after": 0.988
+    },
+    {
+      "source": "zh",
+      "target": "es",
+      "spoken": "请问，去机场的巴士在哪里？",
+      "before": 6.356,
+      "after": 1.192
+    },
+    {
+      "source": "es",
+      "target": "en",
+      "spoken": "Quiero una botella de agua por favor.",
+      "before": 13.376,
+      "after": 3.95
+    },
+    {
+      "source": "es",
+      "target": "zh",
+      "spoken": "Quiero una botella de agua por favor.",
+      "before": 12.2,
+      "after": 4.515
+    },
+    {
+      "source": "zh",
+      "target": "en",
+      "spoken": "这个东西多少钱？",
+      "before": 9.917,
+      "after": 1.153
+    }
+  ]
+}

@@ -452,12 +452,12 @@ function App() {
   useEffect(() => {
     const input = text.trim();
     if (!input) lastAuto.current = "";
-    const key = `${from}:${to}:${input}`;
+    const key = `${from}:${to}:${ready}:${input}`;
     if (key === lastAuto.current) return;
-    if (tab !== "translate" || modal || inputBusy || !input || (result?.original === input && result.from === from && result.to === to)) return;
+    if (checkingPacks || tab !== "translate" || modal || inputBusy || !input || (result?.original === input && result.from === from && result.to === to)) return;
     const timer = setTimeout(() => { lastAuto.current = key; void runTranslation(input, false); }, 550);
     return () => clearTimeout(timer);
-  }, [text, from, to, tab, modal, inputBusy, result]);
+  }, [text, from, to, tab, modal, inputBusy, result, checkingPacks, ready]);
 
   useEffect(() => {
     if (!ready || modal || tab !== "translate" || inputBusy) return;
@@ -565,7 +565,7 @@ function App() {
     }
   }
   async function submit() {
-    if (inputBusy || !text.trim()) return;
+    if (checkingPacks || inputBusy || !text.trim()) return;
     if (outputPrefs.enabled) player.current?.prime(to, outputPrefs.voices[to]);
     await runTranslation(text.trim(), outputPrefs.enabled);
   }
@@ -845,7 +845,7 @@ function App() {
                 <textarea lang={from} aria-label="Text to translate" placeholder="Enter text" maxLength={300} value={text} disabled={voiceBusy}
                   onChange={e => { if (working) cancelProcessing(); player.current?.stop(); setText(e.target.value); setResult(null); setError(""); }}
                   onKeyDown={e => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); void submit(); } }} />
-                <div className="simple-input-tools"><span>{text.length}/300</span><button className="text-button" onClick={working ? cancelProcessing : submit} disabled={!text.trim() || voiceBusy}>{working ? <><StopCircle size={17} />Stop</> : <>Translate<Languages size={17} /></>}</button></div>
+                <div className="simple-input-tools"><span>{text.length}/300</span><button className="text-button" onClick={working ? cancelProcessing : submit} disabled={!text.trim() || voiceBusy || checkingPacks}>{working ? <><StopCircle size={17} />Stop</> : <>Translate<Languages size={17} /></>}</button></div>
               </div>
               <div className="translation-result simple-output" aria-live="polite">
                 <div className="result-heading"><span>{name(to)}</span>{result && <button className="icon-button play-translation" disabled={inputBusy} onClick={() => speak(result)} aria-label={speechId === result.id ? "Stop translation audio" : "Play translation"}>{speechId === result.id ? <StopCircle size={24} /> : <Volume2 size={24} />}</button>}</div>
@@ -863,7 +863,7 @@ function App() {
                 onStart={() => { player.current?.stop(); player.current?.prepare(to); setError(""); }}
                 onFinishTap={() => { if (outputPrefs.enabled) player.current?.prime(to, outputPrefs.voices[to]); }}
                 onTranslate={translateRecording} onCancel={() => { cancelProcessing(); player.current?.stop(); }} />
-              <div className="simple-readiness"><span>{online ? "" : "Offline · "}{conversationReady ? "Ready offline" : "Download languages before your trip"}</span><button className="text-button" onClick={() => setModal("packs")}>{conversationReady ? "Manage" : "Set up"}</button></div>
+              <div className="simple-readiness"><span>{online ? "" : "Offline · "}{checkingPacks ? "Checking downloads…" : conversationReady ? "Ready offline" : "Download languages before your trip"}</span><button className="text-button" disabled={checkingPacks} onClick={() => setModal("packs")}>{conversationReady ? "Manage" : "Set up"}</button></div>
             </section>
           )}
           {tab === "phrases" && (
