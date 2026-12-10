@@ -1,6 +1,6 @@
 # Release verification
 
-Version 1.5.1, tested December 9–10, 2026. Final production reports are recorded after publication.
+Version 1.5.1, tested December 9–10, 2026. The public deployment was tested after publication: Sites version 9, application commit `22697aabfa5e17facbdbee95812bc64c620b5ccf`.
 
 ## Product checks
 
@@ -16,6 +16,16 @@ Version 1.5.1, tested December 9–10, 2026. Final production reports are record
 These are synthetic-speech tests on an 8 GB Mac. They do not measure a physical iPhone microphone, sound coming from an iPhone speaker, Bluetooth routing, Silent Mode, or real-world accents/noise. The compact Spanish model can substitute “Tiene” for “Quiero”; exact transcripts are retained. Success of a playback test does not certify semantic accuracy. Recognized text remains editable; both texts remain in local history. Cold loads and slower phones can still take several seconds; no fixed iPhone latency is promised.
 
 `model-verification*.json` cover actual typed translation after an offline reload. `translation-benchmark.json` compares 18 sentences using four beams and greedy decoding, 36 inference runs; all paired outputs matched in that set. Cold-load/run-order effects are included, so those raw times do not establish an isolated speedup. `recognition-benchmark.json` retains the earlier 32-run acoustic-model comparison, not a new 1.4 phone benchmark.
+
+## Published performance and update check
+
+In the final seven-turn WebKit run, English/Mandarin turns began real translated audio **0.93–1.48 seconds** after the finish click. The matching 1.4 cases took about **6.36–13.94 seconds**. Spanish began audio in **4.52–4.70 seconds** and still has recognition errors in some runs. See `voice-performance-comparison.json` for every paired observation, dates, and source commits. These are sequential synthetic-speech runs on a development Mac, not controlled iPhone benchmarks.
+
+The final typed WebKit test took 5.94 seconds for its first cold translation immediately after reload, then 1.30–2.33 seconds for the remaining five directions. Chrome took about 0.8–1.8 seconds. Cold starts can still be slower; the app prepares engines while the person types or speaks.
+
+A final real test exposed the startup race fixed in 1.5.1: entering text before the installed-language scan finished could leave a false missing-pack error. The product now waits for readiness and automatically retries when language availability changes. The regression test delays that scan deliberately; the real WebKit test enters text immediately after an offline reload. Both pass.
+
+`update-verification.json` confirms the live 1.5 → 1.5.1 upgrade, saved-history retention, full browser restart with networking disabled, and immediate automatic typed phrase translation. The same test profile previously passed the 1.3 → 1.4 → 1.5 migrations. [GitHub browser checks](https://github.com/Jameslovecs/pocket-phrase/actions/runs/48440855738) also passed for the published application commit.
 
 ## Reproduce
 

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10T00:22:16.139Z",
+  "date": "2026-12-10T00:35:18.735Z",
   "url": "https://pocket-phrase.jamesbonds520.chatgpt.site",
   "browser": "Chrome desktop / WebAssembly CPU",
   "network": "disabled before fresh reload and all inference",
@@ -9,7 +9,7 @@
       "to": "es",
       "text": "Could you bring me a cup of coffee without sugar?",
       "translation": "¿Me traes una taza de café sin azúcar?",
-      "seconds": 1.815,
+      "seconds": 1.811,
       "offline": true
     },
     {
@@ -17,7 +17,7 @@
       "to": "en",
       "text": "Necesito dos billetes para el autobús de mañana.",
       "translation": "I need two tickets for tomorrow's bus.",
-      "seconds": 1.306,
+      "seconds": 1.309,
       "offline": true
     },
     {
@@ -25,7 +25,7 @@
       "to": "zh",
       "text": "I would like to buy a bottle of water.",
       "translation": "我想买一瓶水",
-      "seconds": 0.802,
+      "seconds": 0.829,
       "offline": true
     },
     {
@@ -33,7 +33,7 @@
       "to": "en",
       "text": "我想买一张去机场的车票。",
       "translation": "I want to buy a ticket to the airport.",
-      "seconds": 1.305,
+      "seconds": 1.304,
       "offline": true
     },
     {
@@ -41,7 +41,7 @@
       "to": "es",
       "text": "我想喝一杯咖啡。",
       "translation": "Quiero una taza de café.",
-      "seconds": 1.318,
+      "seconds": 1.315,
       "offline": true
     },
     {
@@ -49,11 +49,11 @@
       "to": "zh",
       "text": "Quiero beber un vaso de agua.",
       "translation": "我想喝杯水 来",
-      "seconds": 1.807,
+      "seconds": 1.811,
       "offline": true
     }
   ],
-  "applicationVersion": "1.5.0",
-  "applicationCommit": "0caa2c6cf7dd9c312258059656e9ad05a60ea478",
-  "sitesVersion": 8
+  "applicationVersion": "1.5.1",
+  "applicationCommit": "22697aabfa5e17facbdbee95812bc64c620b5ccf",
+  "sitesVersion": 9
 }
